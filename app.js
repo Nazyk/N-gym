@@ -61,6 +61,10 @@ function minutes(n) {
   return `${n} хв`;
 }
 
+function meters(n) {
+  return `${n} м`;
+}
+
 function brief(a) {
   const type = state.typeById.get(a.type_id);
   switch (type.kind) {
@@ -72,7 +76,7 @@ function brief(a) {
     case 'cardio':
       return `${a.cardio_kind_name_uk} · ${minutes(a.duration_min)}`;
     case 'timed':
-      return minutes(a.duration_min);
+      return a.distance_m != null ? `${minutes(a.duration_min)} · ${meters(a.distance_m)}` : minutes(a.duration_min);
     default:
       return '';
   }
@@ -165,7 +169,9 @@ function renderActivity(id) {
   } else if (type.kind === 'cardio') {
     nodes.push(h('div', { class: 'card' }, h('b', {}, a.cardio_kind_name_uk), ` · ${minutes(a.duration_min)}`));
   } else if (type.kind === 'timed') {
-    nodes.push(h('div', { class: 'card' }, `Тривалість: ${minutes(a.duration_min)}`));
+    nodes.push(h('div', { class: 'card' },
+      `Тривалість: ${minutes(a.duration_min)}`,
+      a.distance_m != null ? h('div', {}, `Дистанція: ${meters(a.distance_m)}`) : null));
   } else {
     nodes.push(h('div', { class: 'card' }, 'Відвідування'));
   }
@@ -225,7 +231,10 @@ function resultNodes(kind, id) {
 
   const body = kind === 'e'
     ? setsList(found.sets)
-    : found.duration_min != null ? h('p', {}, `Тривалість: ${minutes(found.duration_min)}`) : h('p', {}, 'Відвідування');
+    : found.duration_min != null
+      ? h('p', {}, `Тривалість: ${minutes(found.duration_min)}`, found.activity.distance_m != null ? h('br') : null,
+          found.activity.distance_m != null ? `Дистанція: ${meters(found.activity.distance_m)}` : null)
+      : h('p', {}, 'Відвідування');
   return [
     h('div', { class: 'card' },
       h('h3', {}, name),

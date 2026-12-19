@@ -1089,7 +1089,8 @@
     "user_id": "nazar",
     "date": "2026-02-05",
     "type_id": "swimming",
-    "duration_min": 30
+    "duration_min": 30,
+    "distance_m": 750
   },
   {
     "id": "cbf18ddb-6585-45ed-8b07-96a6df1afa7e",
@@ -1367,7 +1368,8 @@
     "user_id": "nazar",
     "date": "2026-02-12",
     "type_id": "swimming",
-    "duration_min": 60
+    "duration_min": 60,
+    "distance_m": 1500
   },
   {
     "id": "8092034f-605a-4682-8a18-d2c3595fe723",
@@ -1568,7 +1570,8 @@
     "user_id": "nazar",
     "date": "2026-02-19",
     "type_id": "swimming",
-    "duration_min": 45
+    "duration_min": 45,
+    "distance_m": 1000
   },
   {
     "id": "b2ea3cf9-cf15-473b-90df-3774363a3c0a",
@@ -2935,7 +2938,8 @@
     "user_id": "nazar",
     "date": "2026-04-02",
     "type_id": "swimming",
-    "duration_min": 60
+    "duration_min": 60,
+    "distance_m": 1500
   },
   {
     "id": "6b361c77-88b1-4f42-bcbe-98a23326dbc3",
@@ -3120,7 +3124,8 @@
     "user_id": "nazar",
     "date": "2026-04-09",
     "type_id": "swimming",
-    "duration_min": 45
+    "duration_min": 45,
+    "distance_m": 1000
   },
   {
     "id": "1e39a280-a65f-4403-b4d9-3333a57891f6",
@@ -3411,7 +3416,8 @@
     "user_id": "nazar",
     "date": "2026-04-16",
     "type_id": "swimming",
-    "duration_min": 60
+    "duration_min": 60,
+    "distance_m": 1500
   },
   {
     "id": "b54d42bf-01ca-4fae-adac-45881a8ec7c5",
@@ -4150,7 +4156,8 @@
     "user_id": "nazar",
     "date": "2026-05-07",
     "type_id": "swimming",
-    "duration_min": 60
+    "duration_min": 60,
+    "distance_m": 1500
   },
   {
     "id": "7ece6896-07ba-41c0-bce0-b425073c0246",
@@ -4611,7 +4618,8 @@
     "user_id": "nazar",
     "date": "2026-05-21",
     "type_id": "swimming",
-    "duration_min": 30
+    "duration_min": 30,
+    "distance_m": 750
   },
   {
     "id": "b120bb3d-f374-4b1d-a67f-bb3b5f30f317",
@@ -5053,7 +5061,8 @@
     "user_id": "nazar",
     "date": "2026-06-04",
     "type_id": "swimming",
-    "duration_min": 30
+    "duration_min": 30,
+    "distance_m": 750
   },
   {
     "id": "df62c98d-a3ef-4ba4-9202-198987a45b3c",
@@ -6987,7 +6996,8 @@
     "user_id": "nazar",
     "date": "2026-07-30",
     "type_id": "swimming",
-    "duration_min": 60
+    "duration_min": 60,
+    "distance_m": 1500
   },
   {
     "id": "722d2526-0b88-4a66-b4d2-431b4e7aa76a",
@@ -7432,7 +7442,8 @@
     "user_id": "nazar",
     "date": "2026-08-27",
     "type_id": "swimming",
-    "duration_min": 60
+    "duration_min": 60,
+    "distance_m": 1500
   },
   {
     "id": "f061a11e-ec5d-4c04-8e51-4780ea636e55",
@@ -7720,7 +7731,8 @@
     "user_id": "nazar",
     "date": "2026-09-03",
     "type_id": "swimming",
-    "duration_min": 45
+    "duration_min": 45,
+    "distance_m": 1000
   },
   {
     "id": "6e950a72-1981-46c5-931c-c245656638a8",
@@ -8931,7 +8943,8 @@
     "user_id": "nazar",
     "date": "2026-10-08",
     "type_id": "swimming",
-    "duration_min": 30
+    "duration_min": 30,
+    "distance_m": 750
   },
   {
     "id": "f6ac3740-5d67-4d83-9a1a-3dcc286facd0",
@@ -10108,7 +10121,8 @@
     "user_id": "nazar",
     "date": "2026-11-12",
     "type_id": "swimming",
-    "duration_min": 45
+    "duration_min": 45,
+    "distance_m": 1000
   },
   {
     "id": "6c4bdc69-7528-4365-8984-499fc65093e1",
@@ -10373,7 +10387,8 @@
     "user_id": "nazar",
     "date": "2026-11-19",
     "type_id": "swimming",
-    "duration_min": 45
+    "duration_min": 45,
+    "distance_m": 1000
   },
   {
     "id": "f9ae49dd-0638-48ac-b81b-022b305bcf8d",
@@ -11047,7 +11062,8 @@
     "user_id": "nazar",
     "date": "2026-12-10",
     "type_id": "swimming",
-    "duration_min": 60
+    "duration_min": 60,
+    "distance_m": 1500
   },
   {
     "id": "ccb0d989-7844-4638-95b5-e965b01b4d7d",
