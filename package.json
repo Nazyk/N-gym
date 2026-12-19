@@ -1,0 +1,11 @@
+{
+  "name": "n-gym",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Журнал тренувань для телефона (прототип на JSON)",
+  "scripts": {
+    "validate": "node scripts/validate.js",
+    "test": "node --test"
+  }
+}

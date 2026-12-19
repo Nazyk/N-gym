@@ -1,0 +1,62 @@
+[
+  {
+    "id": "lat_pulldown",
+    "name_uk": "Тяга вертикального блоку до грудей",
+    "muscle_group": "спина",
+    "is_active": true
+  },
+  {
+    "id": "seated_cable_row",
+    "name_uk": "Тяга горизонтального блоку до грудей",
+    "muscle_group": "спина",
+    "is_active": true
+  },
+  {
+    "id": "incline_machine_press",
+    "name_uk": "Жим у тренажері під кутом",
+    "muscle_group": "груди",
+    "is_active": true
+  },
+  {
+    "id": "barbell_upright_row",
+    "name_uk": "Тяга штанги до підборіддя",
+    "muscle_group": "плечі",
+    "is_active": true
+  },
+  {
+    "id": "dumbbell_biceps_curl",
+    "name_uk": "Згинання рук з гантелями на біцепс",
+    "muscle_group": "біцепс",
+    "is_active": true
+  },
+  {
+    "id": "triceps_rope_pushdown",
+    "name_uk": "Розгинання рук на блоці з канатом",
+    "muscle_group": "тріцепс",
+    "is_active": true
+  },
+  {
+    "id": "barbell_bench_press",
+    "name_uk": "Жим штанги лежачи",
+    "muscle_group": "груди",
+    "is_active": true
+  },
+  {
+    "id": "dumbbell_bench_press",
+    "name_uk": "Жим гантелей лежачи",
+    "muscle_group": "груди",
+    "is_active": true
+  },
+  {
+    "id": "barbell_overhead_press",
+    "name_uk": "Жим штанги стоячи",
+    "muscle_group": "плечі",
+    "is_active": true
+  },
+  {
+    "id": "dumbbell_overhead_press",
+    "name_uk": "Жим гантелей стоячи",
+    "muscle_group": "плечі",
+    "is_active": true
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "full_body_chest",
+    "name_uk": "Full body: груди",
+    "kind": "strength",
+    "stats_group": "strength",
+    "is_active": true
+  },
+  {
+    "id": "full_body_back",
+    "name_uk": "Full body: спина",
+    "kind": "strength",
+    "stats_group": "strength",
+    "is_active": true
+  },
+  {
+    "id": "full_body_legs",
+    "name_uk": "Full body: ноги",
+    "kind": "strength",
+    "stats_group": "strength",
+    "is_active": true
+  },
+  {
+    "id": "cardio",
+    "name_uk": "Кардіо",
+    "kind": "cardio",
+    "stats_group": "cardio",
+    "is_active": true
+  },
+  {
+    "id": "swimming",
+    "name_uk": "Плавання",
+    "kind": "timed",
+    "stats_group": "swimming",
+    "is_active": true
+  },
+  {
+    "id": "sauna",
+    "name_uk": "Сауна",
+    "kind": "visit",
+    "stats_group": "sauna",
+    "is_active": true
+  },
+  {
+    "id": "yoga",
+    "name_uk": "Йога",
+    "kind": "timed",
+    "stats_group": "yoga",
+    "is_active": true
+  },
+  {
+    "id": "stretching",
+    "name_uk": "Стретчинг",
+    "kind": "timed",
+    "stats_group": "stretching",
+    "is_active": true
+  }
+]
