@@ -6,9 +6,10 @@ import { loadAllFromDisk } from '../lib/load-files.js';
 const data = await loadAllFromDisk();
 const { catalog, profiles } = data;
 const TODAY = '2026-12-19';
+const ID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const strength = () => ({
-  id: 'a1', user_id: 'nazar', date: '2026-12-18', type_id: 'full_body_chest',
+  id: ID(1), user_id: 'nazar', date: '2026-12-18', type_id: 'full_body_chest',
   exercises: [{ exercise_id: 'barbell_bench_press', sets: [{ reps: 8, weight: 100 }] }],
 });
 const check = (a) => validateActivities([a], catalog, profiles, TODAY);
@@ -53,7 +54,7 @@ test('силове без вправ або без підходів', () => {
 });
 
 test('кардіо потребує вид і тривалість', () => {
-  const ok = { id: 'c', user_id: 'nazar', date: '2026-12-18', type_id: 'cardio', cardio_kind_id: 'elliptical', duration_min: 30 };
+  const ok = { id: ID(2), user_id: 'nazar', date: '2026-12-18', type_id: 'cardio', cardio_kind_id: 'elliptical', duration_min: 30 };
   assert.deepEqual(check(ok), []);
   assert.equal(check({ ...ok, duration_min: undefined }).length, 1);
   assert.equal(check({ ...ok, cardio_kind_id: undefined }).length, 1);
@@ -61,14 +62,14 @@ test('кардіо потребує вид і тривалість', () => {
 });
 
 test('timed потребує тривалість і забороняє вид кардіо', () => {
-  const ok = { id: 's', user_id: 'nazar', date: '2026-12-18', type_id: 'yoga', duration_min: 40 };
+  const ok = { id: ID(3), user_id: 'nazar', date: '2026-12-18', type_id: 'yoga', duration_min: 40 };
   assert.deepEqual(check(ok), []);
   assert.equal(check({ ...ok, duration_min: undefined }).length, 1);
   assert.equal(check({ ...ok, cardio_kind_id: 'rowing' }).length, 1);
 });
 
 test('сауна — лише факт', () => {
-  const ok = { id: 'x', user_id: 'nazar', date: '2026-12-18', type_id: 'sauna' };
+  const ok = { id: ID(4), user_id: 'nazar', date: '2026-12-18', type_id: 'sauna' };
   assert.deepEqual(check(ok), []);
   assert.equal(check({ ...ok, duration_min: 20 }).length, 1);
 });
@@ -76,6 +77,10 @@ test('сауна — лише факт', () => {
 test('коментар довший за 255 символів', () => {
   assert.match(check({ ...strength(), comment: 'а'.repeat(256) })[0], /довший/);
   assert.deepEqual(check({ ...strength(), comment: 'а'.repeat(255) }), []);
+});
+
+test('id має бути UUID', () => {
+  assert.match(check({ ...strength(), id: '2026-12-18-1' })[0], /UUID/);
 });
 
 test('повторюваний id і чужий користувач', () => {
