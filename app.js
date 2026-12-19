@@ -71,7 +71,7 @@ function summary(w) {
   const k = kindOf(w);
   if (k === 'strength') return w.exercises.length ? `${w.exercises.length} вправ` : 'без вправ, не враховано';
   if (k === 'cardio') return `${w.cardio_kind_id ? `${cardioName(w.cardio_kind_id)} · ` : ''}${w.duration_min ? `${w.duration_min} хв` : ''}`;
-  if (k === 'timed') return `${w.duration_min ? `${w.duration_min} хв` : ''}${w.meters ? ` · ${w.meters} м` : ''}`;
+  if (k === 'timed') return `${w.duration_min ? `${w.duration_min} хв` : ''}${w.distance_m != null ? ` · ${w.distance_m} м` : ''}`;
   return 'візит';
 }
 
@@ -179,8 +179,8 @@ function viewAdd() {
   if (ty && (ty.kind === 'cardio' || ty.kind === 'timed')) {
     html += `<div class="lb">Тривалість, хв <span class="req">*</span></div><input class="inp${e.duration ? ' err' : ''}" type="number" inputmode="numeric" min="${LIMITS.durationMin}" max="${LIMITS.durationMax}" step="1" data-f="duration" value="${esc(d.duration)}" placeholder="наприклад 45">${fieldErr('duration')}`;
   }
-  if (ty && ty.stats_group === 'swimming') {
-    html += `<div class="lb">Метри <span class="m">(необов'язково, можна дописати після плавання)</span></div><input class="inp${e.meters ? ' err' : ''}" type="number" inputmode="numeric" min="1" step="1" data-f="meters" value="${esc(d.meters)}" placeholder="наприклад 500">${fieldErr('meters')}`;
+  if (ty && ty.has_distance) {
+    html += `<div class="lb">Метри <span class="m">(необов'язково, можна дописати після плавання)</span></div><input class="inp${e.meters ? ' err' : ''}" type="number" inputmode="numeric" min="${LIMITS.distanceMin}" max="${LIMITS.distanceMax}" step="1" data-f="meters" value="${esc(d.meters)}" placeholder="наприклад 500">${fieldErr('meters')}`;
   }
   if (d.editId) html += `<div class="lb">Коментар <span class="m">(необов'язково)</span></div><textarea class="inp" maxlength="${LIMITS.commentMax}" rows="3" data-f="comment" placeholder="Коментар до тренування">${esc(d.comment || '')}</textarea>`;
   if (d.editId) {
@@ -209,7 +209,7 @@ function viewWorkout() {
   let rows = drow('Дата', `${dd.getDate()} ${MONTHS_GEN[dd.getMonth()]} ${dd.getFullYear()}, ${WD[dd.getDay()]}`);
   if (ty.kind === 'cardio' && w.cardio_kind_id) rows += drow('Вид', esc(cardioName(w.cardio_kind_id)));
   if (w.duration_min) rows += drow('Тривалість', `${w.duration_min} хв`);
-  if (ty.stats_group === 'swimming') rows += drow('Метри', w.meters ? `${w.meters} м` : '<span class="m">не вказано</span>');
+  if (ty.has_distance) rows += drow('Метри', w.distance_m != null ? `${w.distance_m} м` : '<span class="m">не вказано</span>');
   if (S.editCm) {
     rows += `<div class="dr col"><span class="m">Коментар</span><textarea class="inp" id="cmt" maxlength="${LIMITS.commentMax}" rows="3" placeholder="Коментар до тренування">${esc(w.comment || '')}</textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="mini" data-act="cmcancel">Скасувати</button><button class="mini pri" data-act="cmsave">Зберегти</button></div></div>`;
   } else {
@@ -253,7 +253,7 @@ function render() {
 // ---------- форми ----------
 function newDraft(w) {
   S.draft = w
-    ? { editId: w.id, date: w.date, type: w.type_id, duration: w.duration_min ?? '', meters: w.meters ?? '', ck: w.cardio_kind_id ?? '', comment: w.comment ?? '', errors: {} }
+    ? { editId: w.id, date: w.date, type: w.type_id, duration: w.duration_min ?? '', meters: w.distance_m ?? '', ck: w.cardio_kind_id ?? '', comment: w.comment ?? '', errors: {} }
     : { date: TODAY, type: '', duration: '', meters: '', ck: '', errors: {} };
 }
 const isPosInt = (v) => v !== '' && Number.isInteger(+v) && +v > 0;
@@ -262,7 +262,7 @@ function draftOk() {
   if (!d.date || d.date > TODAY || !ty) return false;
   if (ty.kind === 'cardio' && !d.ck) return false;
   if ((ty.kind === 'cardio' || ty.kind === 'timed') && !(isPosInt(d.duration) && +d.duration <= LIMITS.durationMax)) return false;
-  if (ty.stats_group === 'swimming' && d.meters !== '' && !isPosInt(d.meters)) return false;
+  if (ty.has_distance && d.meters !== '' && !(isPosInt(d.meters) && +d.meters <= LIMITS.distanceMax)) return false;
   return true;
 }
 function setOk(s) {
@@ -290,9 +290,9 @@ function saveDraft() {
   let w;
   if (old) { w = old; w.comment = (d.comment || '').trim(); } else { w = { id: uid(), user_id: S.profile?.id ?? 'nazar', comment: '' }; data.push(w); }
   w.date = d.date; w.type_id = d.type;
-  delete w.duration_min; delete w.meters; delete w.cardio_kind_id;
+  delete w.duration_min; delete w.distance_m; delete w.cardio_kind_id;
   if (ty.kind === 'cardio' || ty.kind === 'timed') w.duration_min = +d.duration;
-  if (ty.stats_group === 'swimming' && d.meters !== '') w.meters = +d.meters;
+  if (ty.has_distance && d.meters !== '') w.distance_m = +d.meters;
   if (ty.kind === 'cardio') w.cardio_kind_id = d.ck;
   if (ty.kind === 'strength') w.exercises = w.exercises ?? []; else delete w.exercises;
   if (!w.comment) delete w.comment;

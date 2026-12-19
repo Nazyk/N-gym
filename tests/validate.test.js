@@ -68,6 +68,16 @@ test('timed потребує тривалість і забороняє вид �
   assert.equal(check({ ...ok, cardio_kind_id: 'rowing' }).length, 1);
 });
 
+test('дистанція в метрах: лише для плавання, ціле число', () => {
+  const swim = { id: ID(5), user_id: 'nazar', date: '2026-12-18', type_id: 'swimming', duration_min: 45, distance_m: 1000 };
+  assert.deepEqual(check(swim), []);
+  assert.deepEqual(check({ ...swim, distance_m: undefined }), []); // дистанція необов'язкова
+  assert.equal(check({ ...swim, duration_min: undefined }).length, 1); // тривалість обов'язкова
+  assert.equal(check({ ...swim, distance_m: 12.5 }).length, 1);
+  assert.equal(check({ ...swim, distance_m: 0 }).length, 1);
+  assert.match(check({ ...swim, type_id: 'yoga' })[0], /distance_m/);
+});
+
 test('сауна — лише факт', () => {
   const ok = { id: ID(4), user_id: 'nazar', date: '2026-12-18', type_id: 'sauna' };
   assert.deepEqual(check(ok), []);
