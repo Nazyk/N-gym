@@ -1,3 +1,11 @@
 [
-  { "id": "nazar", "display_name": "Назар", "role": "admin", "birth_date": null, "sex": null, "height_cm": null, "timezone": "Europe/Kyiv" }
+  {
+    "id": "nazar",
+    "display_name": "Назар",
+    "role": "admin",
+    "birth_date": null,
+    "sex": null,
+    "height_cm": null,
+    "timezone": "Europe/Kyiv"
+  }
 ]

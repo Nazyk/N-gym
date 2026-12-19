@@ -1,30 +1,144 @@
 {
   "activity_types": [
-    { "id": "full_body_chest", "name_uk": "Full body: груди", "kind": "strength", "stats_group": "strength", "is_active": true },
-    { "id": "full_body_back", "name_uk": "Full body: спина", "kind": "strength", "stats_group": "strength", "is_active": true },
-    { "id": "full_body_legs", "name_uk": "Full body: ноги", "kind": "strength", "stats_group": "strength", "is_active": true },
-    { "id": "cardio", "name_uk": "Кардіо", "kind": "cardio", "stats_group": "cardio", "is_active": true },
-    { "id": "swimming", "name_uk": "Плавання", "kind": "timed", "stats_group": "swimming", "is_active": true },
-    { "id": "sauna", "name_uk": "Сауна", "kind": "visit", "stats_group": "sauna", "is_active": true },
-    { "id": "yoga", "name_uk": "Йога", "kind": "timed", "stats_group": "yoga", "is_active": true },
-    { "id": "stretching", "name_uk": "Стретчинг", "kind": "timed", "stats_group": "stretching", "is_active": true }
+    {
+      "id": "full_body_chest",
+      "name_uk": "Full body: груди",
+      "kind": "strength",
+      "stats_group": "strength",
+      "is_active": true
+    },
+    {
+      "id": "full_body_back",
+      "name_uk": "Full body: спина",
+      "kind": "strength",
+      "stats_group": "strength",
+      "is_active": true
+    },
+    {
+      "id": "full_body_legs",
+      "name_uk": "Full body: ноги",
+      "kind": "strength",
+      "stats_group": "strength",
+      "is_active": true
+    },
+    {
+      "id": "cardio",
+      "name_uk": "Кардіо",
+      "kind": "cardio",
+      "stats_group": "cardio",
+      "is_active": true
+    },
+    {
+      "id": "swimming",
+      "name_uk": "Плавання",
+      "kind": "timed",
+      "stats_group": "swimming",
+      "is_active": true
+    },
+    {
+      "id": "sauna",
+      "name_uk": "Сауна",
+      "kind": "visit",
+      "stats_group": "sauna",
+      "is_active": true
+    },
+    {
+      "id": "yoga",
+      "name_uk": "Йога",
+      "kind": "timed",
+      "stats_group": "yoga",
+      "is_active": true
+    },
+    {
+      "id": "stretching",
+      "name_uk": "Стретчинг",
+      "kind": "timed",
+      "stats_group": "stretching",
+      "is_active": true
+    }
   ],
   "exercises": [
-    { "id": "lat_pulldown", "name_uk": "Тяга вертикального блоку до грудей", "muscle_group": "спина", "is_active": true },
-    { "id": "seated_cable_row", "name_uk": "Тяга горизонтального блоку до грудей", "muscle_group": "спина", "is_active": true },
-    { "id": "incline_machine_press", "name_uk": "Жим у тренажері під кутом", "muscle_group": "груди", "is_active": true },
-    { "id": "barbell_upright_row", "name_uk": "Тяга штанги до підборіддя", "muscle_group": "плечі", "is_active": true },
-    { "id": "dumbbell_biceps_curl", "name_uk": "Згинання рук з гантелями на біцепс", "muscle_group": "біцепс", "is_active": true },
-    { "id": "triceps_rope_pushdown", "name_uk": "Розгинання рук на блоці з канатом", "muscle_group": "тріцепс", "is_active": true },
-    { "id": "barbell_bench_press", "name_uk": "Жим штанги лежачи", "muscle_group": "груди", "is_active": true },
-    { "id": "dumbbell_bench_press", "name_uk": "Жим гантелей лежачи", "muscle_group": "груди", "is_active": true },
-    { "id": "barbell_overhead_press", "name_uk": "Жим штанги стоячи", "muscle_group": "плечі", "is_active": true },
-    { "id": "dumbbell_overhead_press", "name_uk": "Жим гантелей стоячи", "muscle_group": "плечі", "is_active": true }
+    {
+      "id": "lat_pulldown",
+      "name_uk": "Тяга вертикального блоку до грудей",
+      "muscle_group": "спина",
+      "is_active": true
+    },
+    {
+      "id": "seated_cable_row",
+      "name_uk": "Тяга горизонтального блоку до грудей",
+      "muscle_group": "спина",
+      "is_active": true
+    },
+    {
+      "id": "incline_machine_press",
+      "name_uk": "Жим у тренажері під кутом",
+      "muscle_group": "груди",
+      "is_active": true
+    },
+    {
+      "id": "barbell_upright_row",
+      "name_uk": "Тяга штанги до підборіддя",
+      "muscle_group": "плечі",
+      "is_active": true
+    },
+    {
+      "id": "dumbbell_biceps_curl",
+      "name_uk": "Згинання рук з гантелями на біцепс",
+      "muscle_group": "біцепс",
+      "is_active": true
+    },
+    {
+      "id": "triceps_rope_pushdown",
+      "name_uk": "Розгинання рук на блоці з канатом",
+      "muscle_group": "тріцепс",
+      "is_active": true
+    },
+    {
+      "id": "barbell_bench_press",
+      "name_uk": "Жим штанги лежачи",
+      "muscle_group": "груди",
+      "is_active": true
+    },
+    {
+      "id": "dumbbell_bench_press",
+      "name_uk": "Жим гантелей лежачи",
+      "muscle_group": "груди",
+      "is_active": true
+    },
+    {
+      "id": "barbell_overhead_press",
+      "name_uk": "Жим штанги стоячи",
+      "muscle_group": "плечі",
+      "is_active": true
+    },
+    {
+      "id": "dumbbell_overhead_press",
+      "name_uk": "Жим гантелей стоячи",
+      "muscle_group": "плечі",
+      "is_active": true
+    }
   ],
   "cardio_kinds": [
-    { "id": "elliptical", "name_uk": "Орбітрек", "is_active": true },
-    { "id": "treadmill", "name_uk": "Бігова доріжка", "is_active": true },
-    { "id": "stationary_bike", "name_uk": "Велотренажер", "is_active": true },
-    { "id": "rowing", "name_uk": "Гребля", "is_active": true }
+    {
+      "id": "elliptical",
+      "name_uk": "Орбітрек",
+      "is_active": true
+    },
+    {
+      "id": "treadmill",
+      "name_uk": "Бігова доріжка",
+      "is_active": true
+    },
+    {
+      "id": "stationary_bike",
+      "name_uk": "Велотренажер",
+      "is_active": true
+    },
+    {
+      "id": "rowing",
+      "name_uk": "Гребля",
+      "is_active": true
+    }
   ]
 }
