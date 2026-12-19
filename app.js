@@ -1,297 +1,409 @@
-// Сторінка N-gym: екрани й перехід між ними. Дані беремо лише через lib/data.js.
+// N-Gym: екрани й перехід між ними. Дані беремо лише через lib/data.js.
+// Поки немає бази, додавання, правки й видалення працюють тільки в пам'яті сторінки
+// (після оновлення зникають). На етапі 2 їх замінять запити до Supabase.
 
 import { getCatalog, getProfile, getActivities } from './lib/data.js';
-import { STATS_GROUPS, STATS_GROUP_LABELS } from './lib/constants.js';
-import { todayInTz, formatDateUk, monthName } from './lib/dates.js';
-import {
-  currentCounters, monthlyHistory, yearsWithData, sortNewestFirst,
-  lastResultForExercise, lastResultForCardioKind, lastResultForType,
-} from './lib/stats.js';
+import { STATS_GROUPS, STATS_GROUP_LABELS, LIMITS } from './lib/constants.js';
+import { todayInTz } from './lib/dates.js';
+import { lastResultForExercise } from './lib/stats.js';
 
 const app = document.getElementById('app');
-const titleEl = document.getElementById('title');
-const backEl = document.getElementById('back');
 
-let state = null; // { catalog, activities, profile, today, typeById, exerciseById, cardioById }
+const MONTHS = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+const WD = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const WD_MON = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+const PERIODS = [['week', 'Тиждень'], ['month', 'Місяць'], ['quarter', '3 міс'], ['year', 'Рік']];
+const ICON_EDIT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
+const SAVE_NOTE = 'Поки без бази: зміни зберігаються лише на цій сторінці і зникнуть після оновлення.';
+
+let catalog;
+let data = []; // активності користувача у форматі lib/data.js
+let TODAY;
+let types = new Map();
+
+const S = {
+  route: { name: 'home' }, back: 'home',
+  period: 'year', group: '', menu: false, weekOff: 0,
+  hist: { day: '', group: '', y: 0, m: 0 },
+  draft: null, exf: null, editCm: false, confirmDel: false, confirmLoss: false,
+};
 
 // ---------- допоміжне ----------
+const p2 = (n) => (n < 10 ? '0' : '') + n;
+const iso = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const parse = (s) => { const a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const typeOf = (id) => types.get(id);
+const kindOf = (a) => typeOf(a.type_id).kind;
+const groupOf = (a) => typeOf(a.type_id).stats_group;
+const fmtLong = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}`; };
+const byId = (id) => data.find((w) => w.id === id);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `w${Date.now()}${Math.random().toString(36).slice(2, 8)}`);
+const cardioName = (id) => catalog.cardio_kinds.find((c) => c.id === id)?.name_uk ?? '';
+const exName = (id) => catalog.exercises.find((e) => e.id === id)?.name_uk ?? id;
+const sortData = () => data.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
+// Силове тренування без жодної вправи не рахується в статистиці
+const counted = (w) => kindOf(w) !== 'strength' || (w.exercises ?? []).length > 0;
+const inGroup = (w, g) => !g || groupOf(w) === g;
 
-// Створює елемент безпечно: текст вставляємо як текст, а не як HTML.
-function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false) continue;
-    if (k === 'class') el.className = v;
-    else if (k === 'text') el.textContent = v;
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children.flat()) {
-    if (c == null || c === false) continue;
-    el.append(c.nodeType ? c : document.createTextNode(String(c)));
-  }
-  return el;
+function go(name, extra) {
+  const prev = S.route.name;
+  if (name === 'workout' && (prev === 'home' || prev === 'history')) S.back = prev;
+  S.route = { name, ...(extra || {}) };
+  S.menu = false; S.editCm = false; S.confirmDel = false; S.confirmLoss = false;
+  render(); window.scrollTo(0, 0);
+}
+function toast(t) {
+  const el = document.getElementById('toast');
+  el.textContent = t; el.className = 'show';
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ''; }, 2200);
 }
 
-function plural(n, one, few, many) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
+function periodStart(p) {
+  const n = new Date();
+  if (p === 'week') { const k = (n.getDay() + 6) % 7; return iso(new Date(n.getFullYear(), n.getMonth(), n.getDate() - k)); }
+  if (p === 'month') return iso(new Date(n.getFullYear(), n.getMonth(), 1));
+  if (p === 'quarter') return iso(new Date(n.getFullYear(), n.getMonth() - 2, 1));
+  return iso(new Date(n.getFullYear(), 0, 1));
 }
-
-function daysBetween(from, to) {
-  const a = Date.parse(`${from}T00:00:00Z`);
-  const b = Date.parse(`${to}T00:00:00Z`);
-  return Math.round((b - a) / 86400000);
-}
-
-function ago(date) {
-  const d = daysBetween(date, state.today);
-  if (d === 0) return 'сьогодні';
-  if (d === 1) return 'вчора';
-  return `${d} ${plural(d, 'день', 'дні', 'днів')} тому`;
-}
-
-function formatSet(s) {
-  return s.weight != null ? `${s.weight} кг × ${s.reps}` : `${s.reps} ${plural(s.reps, 'повтор', 'повтори', 'повторів')}`;
-}
-
-function minutes(n) {
-  return `${n} хв`;
-}
-
-function brief(a) {
-  const type = state.typeById.get(a.type_id);
-  switch (type.kind) {
-    case 'strength': {
-      const ex = a.exercises.length;
-      const sets = a.exercises.reduce((sum, e) => sum + e.sets.length, 0);
-      return `${ex} ${plural(ex, 'вправа', 'вправи', 'вправ')} · ${sets} ${plural(sets, 'підхід', 'підходи', 'підходів')}`;
-    }
-    case 'cardio':
-      return `${a.cardio_kind_name_uk} · ${minutes(a.duration_min)}`;
-    case 'timed':
-      return minutes(a.duration_min);
-    default:
-      return '';
-  }
-}
-
-function setsList(sets) {
-  return h('ol', { class: 'sets' }, sets.map((s, i) => h('li', {}, h('span', { class: 'n' }, `${i + 1}.`), formatSet(s))));
-}
-
-function setTitle(text, { back = false } = {}) {
-  titleEl.textContent = text;
-  document.title = text === 'N-gym' ? 'N-gym' : `${text} · N-gym`;
-  backEl.hidden = !back;
-}
-
-function setTab(name) {
-  for (const a of document.querySelectorAll('.tabs a')) {
-    if (a.dataset.tab === name) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  }
-}
-
-function show(...nodes) {
-  app.replaceChildren(...nodes);
-  window.scrollTo(0, 0);
-}
-
-function groupChips(groups) {
-  return h(
-    'div',
-    { class: 'groups' },
-    STATS_GROUPS.filter((g) => groups[g] > 0).map((g) => h('span', { class: 'chip' }, `${STATS_GROUP_LABELS[g]}: `, h('b', {}, groups[g]))),
-  );
+function summary(w) {
+  const k = kindOf(w);
+  if (k === 'strength') return w.exercises.length ? `${w.exercises.length} вправ` : 'без вправ, не враховано';
+  if (k === 'cardio') return `${w.cardio_kind_id ? `${cardioName(w.cardio_kind_id)} · ` : ''}${w.duration_min ? `${w.duration_min} хв` : ''}`;
+  if (k === 'timed') return `${w.duration_min ? `${w.duration_min} хв` : ''}${w.meters ? ` · ${w.meters} м` : ''}`;
+  return 'візит';
 }
 
 // ---------- екрани ----------
-
-function renderHome() {
-  setTitle('N-gym');
-  setTab('home');
-  const c = currentCounters(state.activities, state.catalog, state.today);
-
-  const counter = (label, data) =>
-    h('div', { class: 'counter' },
-      h('div', { class: 'label' }, label),
-      h('div', { class: 'big' }, data.visits),
-      h('div', { class: 'sub' }, plural(data.visits, 'візит', 'візити', 'візитів')));
-
-  const groupsBlock = (label, data) =>
-    data.visits > 0 ? h('div', {}, h('div', { class: 'muted' }, label), groupChips(data.groups)) : null;
-
-  const list = sortNewestFirst(state.activities);
-  show(
-    h('div', { class: 'counters' }, counter('Тиждень', c.week), counter('Місяць', c.month), counter('Рік', c.year)),
-    groupsBlock('За тиждень', c.week),
-    groupsBlock('За місяць', c.month),
-    h('h2', {}, 'Тренування'),
-    list.length === 0
-      ? h('p', { class: 'muted' }, 'Тренувань поки немає.')
-      : h('ul', { class: 'list' }, list.map((a) =>
-          h('li', {}, h('a', { href: `#/activity/${encodeURIComponent(a.id)}` },
-            h('div', { class: 'row' },
-              h('div', { class: 'top' }, h('span', {}, a.type_name_uk), h('span', { class: 'date' }, formatDateUk(a.date))),
-              brief(a) ? h('div', { class: 'brief' }, brief(a)) : null,
-              a.comment ? h('div', { class: 'brief' }, `«${a.comment}»`) : null))))),
-  );
+function header(tab) {
+  const tabs = [['home', 'Головна'], ['history', 'Історія'], ['settings', 'Налаштування']];
+  return `<div class="top"><h1>N-Gym</h1><button class="av${S.menu ? ' open' : ''}" data-act="menu" aria-label="Акаунт">${esc((S.profile?.display_name || 'Н').slice(0, 1))}</button>${
+    S.menu ? `<div class="menu"><div class="nm"><b>${esc(S.profile?.display_name || '')}</b></div>
+      <button class="row" data-act="profile">Профіль<span class="m">›</span></button>
+      <button class="row out" data-act="logout">Вийти</button></div>` : ''}</div>
+    <div class="tabs">${tabs.map((t) => `<button class="${t[0] === tab ? 'on' : ''}" data-act="tab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+}
+function groupSelect(val, act) {
+  return `<select class="sel" data-act="${act}" style="margin-bottom:10px" aria-label="Тип"><option value="">Усі типи</option>${
+    STATS_GROUPS.map((g) => `<option value="${g}"${val === g ? ' selected' : ''}>${STATS_GROUP_LABELS[g]}</option>`).join('')}</select>`;
 }
 
-function renderActivity(id) {
-  const a = state.activities.find((x) => x.id === id);
-  setTab('home');
-  if (!a) {
-    setTitle('Не знайдено', { back: true });
-    show(h('p', { class: 'error' }, 'Такого тренування немає.'));
-    return;
+function viewHome() {
+  const g = S.group;
+  const start = periodStart(S.period);
+  const inP = data.filter((w) => w.date >= start && w.date <= TODAY && counted(w) && inGroup(w, g));
+  const n0 = new Date(); const k0 = (n0.getDay() + 6) % 7;
+  const ws = new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() - k0 + S.weekOff * 7);
+  const we = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6);
+  const wkStart = iso(ws); const wkEnd = iso(we);
+  const inW = data.filter((w) => w.date >= wkStart && w.date <= wkEnd && counted(w) && inGroup(w, g));
+  const lbl = { week: 'за тиждень', month: 'за місяць', quarter: 'за 3 місяці', year: 'за рік' }[S.period];
+  const days = WD_MON.map((d, i) => {
+    const dt = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
+    const di = iso(dt);
+    const on = inW.some((w) => w.date === di);
+    return `<div><div class="m">${d}</div><div class="dot${on ? ' on' : ''}"></div><div class="m" style="margin-top:4px">${dt.getDate()}</div></div>`;
+  }).join('');
+  const rng = ws.getMonth() === we.getMonth()
+    ? `${ws.getDate()}–${we.getDate()} ${MONTHS_GEN[we.getMonth()]}`
+    : `${ws.getDate()} ${MONTHS_GEN[ws.getMonth()].slice(0, 3)} – ${we.getDate()} ${MONTHS_GEN[we.getMonth()].slice(0, 3)}`;
+  const wlbl = S.weekOff === 0 ? 'Цей тиждень' : 'Тиждень';
+  const cnt = {};
+  inP.forEach((w) => { cnt[groupOf(w)] = (cnt[groupOf(w)] || 0) + 1; });
+  const top = STATS_GROUPS.filter((x) => cnt[x]).sort((a, b) => cnt[b] - cnt[a]);
+  const typeTiles = top.length
+    ? `<div class="tg">${top.map((x) => `<div class="tc"><b>${cnt[x]}</b><span>${STATS_GROUP_LABELS[x]}</span></div>`).join('')}</div>`
+    : '<div class="empty">Поки немає тренувань</div>';
+  const last = data.slice(0, 3).map((w) => {
+    const d = parse(w.date);
+    return `<button class="li" data-act="open" data-id="${w.id}"><span>${d.getDate()}.${p2(d.getMonth() + 1)} · ${esc(typeOf(w.type_id).name_uk)}</span><span class="m">${esc(summary(w))}</span></button>`;
+  }).join('');
+  return `${header('home')}
+    <div class="pills">${PERIODS.map((p) => `<button class="${S.period === p[0] ? 'on' : ''}" data-act="period" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
+    ${groupSelect(g, 'group')}
+    <div class="row2"><div class="tile"><div class="big">${inP.length}</div><div class="m">${lbl}</div></div><div class="tile"><div class="big">${inW.length}</div><div class="m">${S.weekOff === 0 ? 'за цей тиждень' : 'за обраний тиждень'}</div></div></div>
+    <div class="tile" id="weektile"><div class="wh"><button data-act="wprev" aria-label="Попередній тиждень">‹</button><span style="font-size:14px">${wlbl}</span><span class="m" style="flex:1;text-align:right;margin-right:6px">${rng}</span><button data-act="wnext" aria-label="Наступний тиждень"${S.weekOff >= 0 ? ' disabled' : ''}>›</button></div><div class="wk">${days}</div></div>
+    <div class="tile"><div class="m">За типами</div>${typeTiles}</div>
+    <div class="tile"><div class="m">Останні активності</div>${last || '<div class="empty">Тренувань поки немає</div>'}</div>
+    <button class="cta" data-act="new">Додати тренування</button>`;
+}
+
+function viewHistory() {
+  const h = S.hist;
+  const first = new Date(h.y, h.m, 1);
+  const dim = new Date(h.y, h.m + 1, 0).getDate();
+  const off = (first.getDay() + 6) % 7;
+  const prefix = `${h.y}-${p2(h.m + 1)}-`;
+  let list = data.filter((w) => w.date.indexOf(prefix) === 0 && inGroup(w, h.group));
+  const has = {}; const cntd = {};
+  list.forEach((w) => { has[w.date] = w.id; cntd[w.date] = (cntd[w.date] || 0) + 1; });
+  if (h.day && h.day.indexOf(prefix) === 0) list = list.filter((w) => w.date === h.day); else h.day = '';
+  let cells = '<div></div>'.repeat(off);
+  for (let d = 1; d <= dim; d++) {
+    const key = prefix + p2(d);
+    const act = has[key] ? (cntd[key] > 1 ? `data-act="day" data-v="${key}"` : `data-act="open" data-id="${has[key]}"`) : '';
+    cells += `<i class="${has[key] ? 'w' : ''}${h.day === key ? ' sel' : ''}" ${act}>${d}</i>`;
   }
-  const type = state.typeById.get(a.type_id);
-  setTitle(a.type_name_uk, { back: true });
+  const rows = list.length ? list.map((w) => {
+    const dd = parse(w.date);
+    return `<button class="rw" data-act="open" data-id="${w.id}"><span class="d">${dd.getDate()} ${MONTHS_GEN[dd.getMonth()].slice(0, 3)}</span><span class="w">${WD[dd.getDay()]}</span><span class="t">${esc(typeOf(w.type_id).name_uk)}</span><span class="s">${esc(summary(w))} ›</span></button>`;
+  }).join('') : '<div class="empty">Тренувань за цей місяць немає</div>';
+  return `${header('history')}${groupSelect(h.group, 'hgroup')}
+    <div class="mh"><button data-act="mprev" aria-label="Попередній місяць">‹</button><span>${MONTHS[h.m]} ${h.y}</span><button data-act="mnext" aria-label="Наступний місяць">›</button></div>
+    <div class="cal">${WD_MON.map((x) => `<div>${x}</div>`).join('')}${cells}</div>
+    ${h.day ? `<div class="pills" style="margin-top:12px"><button class="on" data-act="dayoff">${fmtLong(h.day).slice(0, -5)} ✕</button></div>` : ''}
+    <div class="hist">${rows}</div>
+    <button class="cta" data-act="new">Додати тренування</button>`;
+}
 
-  const nodes = [h('p', { class: 'muted' }, `${formatDateUk(a.date)} · ${ago(a.date)}`)];
-  if (a.comment) nodes.push(h('div', { class: 'card' }, a.comment));
+function viewSettings() {
+  return `${header('settings')}
+    <div class="tile"><div style="display:flex;justify-content:space-between"><span>Мова</span><span class="m">Українська</span></div></div>
+    <div class="tile"><div style="display:flex;justify-content:space-between"><span>Тема</span><span class="m">Темна (світла згодом)</span></div></div>
+    <div class="empty">Налаштування поза MVP, тут лише місце під них.</div>`;
+}
 
-  if (type.kind === 'strength') {
-    for (const ex of a.exercises) {
-      nodes.push(h('div', { class: 'card exercise' },
-        h('h3', {}, ex.name_uk),
-        setsList(ex.sets),
-        h('a', { class: 'link', href: `#/last?e=${encodeURIComponent(ex.exercise_id)}` }, 'Останній результат по вправі ›')));
-    }
-  } else if (type.kind === 'cardio') {
-    nodes.push(h('div', { class: 'card' }, h('b', {}, a.cardio_kind_name_uk), ` · ${minutes(a.duration_min)}`));
-  } else if (type.kind === 'timed') {
-    nodes.push(h('div', { class: 'card' }, `Тривалість: ${minutes(a.duration_min)}`));
+const fieldErr = (k) => (S.draft.errors[k] ? `<div class="errm">${S.draft.errors[k]}</div>` : '');
+function viewAdd() {
+  const d = S.draft; const ty = d.type ? typeOf(d.type) : null; const e = d.errors;
+  const activeTypes = catalog.activity_types.filter((t) => t.is_active || t.id === d.type);
+  let html = `<div class="hd"><button data-act="cancel" aria-label="Назад">←</button><b>${d.editId ? 'Редагувати тренування' : 'Додати тренування'}</b><span></span></div>`;
+  html += `<div class="lb" style="margin-top:6px">Дата</div><input class="inp${e.date ? ' err' : ''}" type="date" data-f="date" value="${d.date}" max="${TODAY}">${fieldErr('date')}`;
+  html += `<div class="lb">Тип тренування</div><select class="sel${e.type ? ' err' : ''}" data-f="type" data-rerender="1"><option value="">Оберіть тип</option>${
+    activeTypes.map((t) => `<option value="${t.id}"${d.type === t.id ? ' selected' : ''}>${esc(t.name_uk)}</option>`).join('')}</select>${fieldErr('type')}`;
+  if (ty && ty.kind === 'cardio') {
+    html += `<div class="lb">Вид кардіо <span class="req">*</span></div><select class="sel${e.ck ? ' err' : ''}" data-f="ck"><option value="">Оберіть вид</option>${
+      catalog.cardio_kinds.filter((c) => c.is_active || c.id === d.ck).map((c) => `<option value="${c.id}"${d.ck === c.id ? ' selected' : ''}>${esc(c.name_uk)}</option>`).join('')}</select>${fieldErr('ck')}`;
+  }
+  if (ty && (ty.kind === 'cardio' || ty.kind === 'timed')) {
+    html += `<div class="lb">Тривалість, хв <span class="req">*</span></div><input class="inp${e.duration ? ' err' : ''}" type="number" inputmode="numeric" min="${LIMITS.durationMin}" max="${LIMITS.durationMax}" step="1" data-f="duration" value="${esc(d.duration)}" placeholder="наприклад 45">${fieldErr('duration')}`;
+  }
+  if (ty && ty.stats_group === 'swimming') {
+    html += `<div class="lb">Метри <span class="m">(необов'язково, можна дописати після плавання)</span></div><input class="inp${e.meters ? ' err' : ''}" type="number" inputmode="numeric" min="1" step="1" data-f="meters" value="${esc(d.meters)}" placeholder="наприклад 500">${fieldErr('meters')}`;
+  }
+  if (d.editId) html += `<div class="lb">Коментар <span class="m">(необов'язково)</span></div><textarea class="inp" maxlength="${LIMITS.commentMax}" rows="3" data-f="comment" placeholder="Коментар до тренування">${esc(d.comment || '')}</textarea>`;
+  if (d.editId) {
+    html += S.confirmDel
+      ? '<div class="confirm" style="margin-top:20px">Ви впевнені, що хочете видалити тренування? Цю дію не можна скасувати.<div class="b"><button data-act="delno">Ні</button><button class="yes" data-act="delyes">Так, видалити</button></div></div>'
+      : '<button class="delbtn" data-act="del">Видалити тренування</button>';
+  }
+  if (S.confirmLoss) html += '<div class="confirm" style="margin-top:20px">Усі вправи цього тренування буде видалено, бо новий тип їх не має. Продовжити?<div class="b"><button data-act="lossno">Ні</button><button class="yes" data-act="lossyes">Так, змінити</button></div></div>';
+  html += `<div class="note">${SAVE_NOTE}</div><div style="height:20px"></div>`;
+  return `${html}<button class="cta" id="mainbtn"${draftOk() ? '' : ' disabled'} data-act="save">${d.editId ? 'Зберегти' : 'Додати'}</button>`;
+}
+
+function viewSuccess() {
+  const w = byId(S.route.id); const ty = typeOf(w.type_id);
+  return `<div class="ok"><div class="c">✓</div><b>Тренування додано</b><div class="sm">${esc(ty.name_uk)}<br>${fmtLong(w.date)}${summary(w) && ty.kind !== 'strength' ? ` · ${esc(summary(w))}` : ''}</div></div>
+    <div class="note">${SAVE_NOTE}</div>
+    <button class="cta stack" data-act="open" data-id="${w.id}">Перейти до тренування</button><button class="cta sec" data-act="home">На головну</button>`;
+}
+
+const drow = (l, v) => `<div class="dr"><span class="m">${l}</span><span>${v}</span></div>`;
+function viewWorkout() {
+  const w = byId(S.route.id);
+  if (!w) return `${header('home')}<div class="empty">Тренування не знайдено</div>`;
+  const ty = typeOf(w.type_id); const dd = parse(w.date); const strength = ty.kind === 'strength';
+  let html = `<div class="hd"><button data-act="backto" aria-label="Назад">←</button><b>${esc(ty.name_uk)}</b><button class="r ic" data-act="editw" aria-label="Редагувати">${ICON_EDIT}</button></div>`;
+  let rows = drow('Дата', `${dd.getDate()} ${MONTHS_GEN[dd.getMonth()]} ${dd.getFullYear()}, ${WD[dd.getDay()]}`);
+  if (ty.kind === 'cardio' && w.cardio_kind_id) rows += drow('Вид', esc(cardioName(w.cardio_kind_id)));
+  if (w.duration_min) rows += drow('Тривалість', `${w.duration_min} хв`);
+  if (ty.stats_group === 'swimming') rows += drow('Метри', w.meters ? `${w.meters} м` : '<span class="m">не вказано</span>');
+  if (S.editCm) {
+    rows += `<div class="dr col"><span class="m">Коментар</span><textarea class="inp" id="cmt" maxlength="${LIMITS.commentMax}" rows="3" placeholder="Коментар до тренування">${esc(w.comment || '')}</textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="mini" data-act="cmcancel">Скасувати</button><button class="mini pri" data-act="cmsave">Зберегти</button></div></div>`;
   } else {
-    nodes.push(h('div', { class: 'card' }, 'Відвідування'));
+    rows += `<button class="dr cmb" data-act="cmedit"><span class="m">Коментар</span><span class="${w.comment ? '' : 'addtx'}">${w.comment ? esc(w.comment) : '+ Додати'}</span></button>`;
   }
-  show(...nodes);
+  html += `<div class="tile dtl">${rows}</div>`;
+  if (strength) {
+    html += '<div class="lb" style="margin-top:4px">Вправи</div>';
+    html += w.exercises.length ? w.exercises.map((x, xi) => `<button class="card" data-act="exedit" data-i="${xi}"><b style="font-size:15px">${esc(exName(x.exercise_id))}</b>${
+      x.sets.map((s, i) => `<div class="sr"><span>${i + 1} підхід</span><span>${s.weight != null ? `${s.weight} кг × ${s.reps}` : `${s.reps} повт.`}</span></div>`).join('')}</button>`).join('')
+      : '<div class="empty">Вправ ще немає</div>';
+    html += '<div style="height:70px"></div><button class="cta" data-act="exnew">+ Додати вправу</button>';
+  }
+  return html;
 }
 
-function lastOptions() {
-  const exercises = state.catalog.exercises.filter((e) => e.is_active);
-  const cardio = state.catalog.cardio_kinds.filter((c) => c.is_active);
-  const other = state.catalog.activity_types.filter((t) => t.is_active && t.kind !== 'strength' && t.kind !== 'cardio');
-  return { exercises, cardio, other };
+function viewExForm() {
+  const f = S.exf;
+  let html = `<div class="hd"><button data-act="exback" aria-label="Назад">←</button><b>${f.index != null ? 'Вправа' : 'Додати вправу'}</b><span></span></div>`;
+  html += `<div class="lb" style="margin-top:6px">Вправа</div><select class="sel${f.err.name ? ' err' : ''}" data-ef="name"><option value="">Оберіть вправу</option>${
+    catalog.exercises.filter((x) => x.is_active || x.id === f.name).map((x) => `<option value="${x.id}"${f.name === x.id ? ' selected' : ''}>${esc(x.name_uk)}</option>`).join('')}</select>${f.err.name ? `<div class="errm">${f.err.name}</div>` : ''}`;
+  if (f.name) {
+    const last = lastResultForExercise(data.filter((w) => w.id !== S.route.id), f.name);
+    if (last) html += `<div class="hint">Минулого разу (${fmtLong(last.date)}): ${last.sets.map((s) => (s.weight != null ? `${s.weight}×${s.reps}` : `${s.reps} повт.`)).join(', ')}</div>`;
+  }
+  html += '<div class="lb">Підходи</div>';
+  html += f.sets.map((s, i) => `<div class="setrow"><span class="n">${i + 1}</span><div class="u"><input class="inp" type="number" inputmode="numeric" min="${LIMITS.weightMin}" max="${LIMITS.weightMax}" step="1" placeholder="вага" data-s="${i}" data-k="w" value="${esc(s.w)}"><span>кг</span></div>`
+    + `<div class="u"><input class="inp${f.err[`r${i}`] ? ' err' : ''}" type="number" inputmode="numeric" min="${LIMITS.repsMin}" max="${LIMITS.repsMax}" step="1" placeholder="повтори" data-s="${i}" data-k="r" value="${esc(s.r)}"><span>повт.</span></div>`
+    + `${f.sets.length > 1 ? `<button class="x" data-act="rmset" data-i="${i}" aria-label="Прибрати підхід">✕</button>` : ''}</div>`).join('');
+  html += '<button class="add" data-act="addset">+ Додати підхід</button><div class="m">Вагу можна лишити порожньою (наприклад підтягування).</div>';
+  if (f.index != null) html += '<button class="danger" data-act="exdel">Видалити вправу</button>';
+  return `${html}<div class="note">${SAVE_NOTE}</div><div style="height:70px"></div><button class="cta" id="mainbtn"${exOk() ? '' : ' disabled'} data-act="exsave">Зберегти вправу</button>`;
 }
 
-function renderLast(query) {
-  setTitle('Останній раз');
-  setTab('last');
-  const { exercises, cardio, other } = lastOptions();
-  const selected = query.get('e') ? `e:${query.get('e')}` : query.get('c') ? `c:${query.get('c')}` : query.get('t') ? `t:${query.get('t')}` : '';
+function render() {
+  const r = S.route.name;
+  const views = { home: viewHome, history: viewHistory, settings: viewSettings, add: viewAdd, success: viewSuccess, workout: viewWorkout, exform: viewExForm };
+  app.innerHTML = (views[r] || viewHome)();
+}
 
-  const opt = (value, label) => h('option', { value, selected: value === selected }, label);
-  const select = h('select', { 'aria-label': 'Вправа або заняття' },
-    h('option', { value: '' }, 'Обери вправу чи заняття…'),
-    h('optgroup', { label: 'Вправи' }, exercises.map((e) => opt(`e:${e.id}`, e.name_uk))),
-    h('optgroup', { label: 'Кардіо' }, cardio.map((c) => opt(`c:${c.id}`, c.name_uk))),
-    h('optgroup', { label: 'Інше' }, other.map((t) => opt(`t:${t.id}`, t.name_uk))));
-  const result = h('div', {});
+// ---------- форми ----------
+function newDraft(w) {
+  S.draft = w
+    ? { editId: w.id, date: w.date, type: w.type_id, duration: w.duration_min ?? '', meters: w.meters ?? '', ck: w.cardio_kind_id ?? '', comment: w.comment ?? '', errors: {} }
+    : { date: TODAY, type: '', duration: '', meters: '', ck: '', errors: {} };
+}
+const isPosInt = (v) => v !== '' && Number.isInteger(+v) && +v > 0;
+function draftOk() {
+  const d = S.draft; const ty = d.type ? typeOf(d.type) : null;
+  if (!d.date || d.date > TODAY || !ty) return false;
+  if (ty.kind === 'cardio' && !d.ck) return false;
+  if ((ty.kind === 'cardio' || ty.kind === 'timed') && !(isPosInt(d.duration) && +d.duration <= LIMITS.durationMax)) return false;
+  if (ty.stats_group === 'swimming' && d.meters !== '' && !isPosInt(d.meters)) return false;
+  return true;
+}
+function setOk(s) {
+  const r = +s.r; const w = s.w === '' ? null : +s.w;
+  return s.r !== '' && Number.isInteger(r) && r >= LIMITS.repsMin && r <= LIMITS.repsMax
+    && (w === null || (Number.isInteger(w) && w >= LIMITS.weightMin && w <= LIMITS.weightMax));
+}
+const exOk = () => !!S.exf.name && S.exf.sets.length > 0 && S.exf.sets.every(setOk);
+function syncBtn() {
+  const b = document.getElementById('mainbtn'); if (!b) return;
+  b.disabled = S.route.name === 'add' ? !draftOk() : S.route.name === 'exform' ? !exOk() : false;
+}
+function saveDraft() {
+  const d = S.draft; const ty = d.type ? typeOf(d.type) : null;
+  if (!draftOk()) {
+    const e = {};
+    if (!d.date) e.date = 'Оберіть дату'; else if (d.date > TODAY) e.date = 'Дата не може бути в майбутньому';
+    if (!ty) e.type = 'Оберіть тип тренування';
+    if (ty && ty.kind === 'cardio' && !d.ck) e.ck = 'Оберіть вид кардіо';
+    if (ty && (ty.kind === 'cardio' || ty.kind === 'timed') && !isPosInt(d.duration)) e.duration = 'Вкажіть тривалість у хвилинах (ціле число)';
+    d.errors = e; render(); return;
+  }
+  const old = d.editId ? byId(d.editId) : null;
+  if (old && kindOf(old) === 'strength' && (old.exercises ?? []).length && ty.kind !== 'strength' && !d.okLoss) { S.confirmLoss = true; render(); return; }
+  let w;
+  if (old) { w = old; w.comment = (d.comment || '').trim(); } else { w = { id: uid(), user_id: S.profile?.id ?? 'nazar', comment: '' }; data.push(w); }
+  w.date = d.date; w.type_id = d.type;
+  delete w.duration_min; delete w.meters; delete w.cardio_kind_id;
+  if (ty.kind === 'cardio' || ty.kind === 'timed') w.duration_min = +d.duration;
+  if (ty.stats_group === 'swimming' && d.meters !== '') w.meters = +d.meters;
+  if (ty.kind === 'cardio') w.cardio_kind_id = d.ck;
+  if (ty.kind === 'strength') w.exercises = w.exercises ?? []; else delete w.exercises;
+  if (!w.comment) delete w.comment;
+  sortData();
+  if (old) { toast('Збережено на цій сторінці'); go('workout', { id: w.id }); } else go('success', { id: w.id });
+}
+function openExForm(wid, index) {
+  const w = byId(wid); const x = index != null ? w.exercises[index] : null;
+  S.exf = x
+    ? { index, name: x.exercise_id, sets: x.sets.map((s) => ({ w: s.weight != null ? String(s.weight) : '', r: String(s.reps) })), err: {} }
+    : { index: null, name: '', sets: [{ w: '', r: '' }], err: {} };
+  go('exform', { id: wid });
+}
+function saveEx() {
+  const f = S.exf; const w = byId(S.route.id); const err = {};
+  if (!f.name) err.name = 'Оберіть вправу';
+  f.sets.forEach((s, i) => { if (!setOk(s)) err[`r${i}`] = true; });
+  if (Object.keys(err).some((k) => k !== 'name')) err.name = err.name || `Повтори: ціле число від ${LIMITS.repsMin}. Вага: ціле число від ${LIMITS.weightMin} або порожньо`;
+  f.err = err;
+  if (Object.keys(err).length) { render(); return; }
+  const sets = f.sets.map((s) => (s.w === '' ? { reps: +s.r } : { reps: +s.r, weight: +s.w }));
+  if (f.index != null) w.exercises[f.index] = { exercise_id: f.name, sets }; else w.exercises.push({ exercise_id: f.name, sets });
+  toast('Збережено на цій сторінці'); go('workout', { id: w.id });
+}
 
-  const update = () => {
-    const [kind, id] = select.value.split(':');
-    result.replaceChildren(...resultNodes(kind, id));
+// ---------- події ----------
+app.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-act]');
+  if (!t) { if (S.menu) { S.menu = false; render(); } return; }
+  if (t.tagName === 'SELECT') return;
+  const a = t.getAttribute('data-act'); const v = t.getAttribute('data-v'); const id = t.getAttribute('data-id');
+  const actions = {
+    menu: () => { S.menu = !S.menu; render(); },
+    tab: () => go(v),
+    home: () => go('home'),
+    period: () => { S.period = v; render(); },
+    new: () => { S.back = S.route.name === 'history' ? 'history' : 'home'; newDraft(); go('add'); },
+    cancel: () => { if (S.draft && S.draft.editId) go('workout', { id: S.draft.editId }); else go(S.back === 'history' ? 'history' : 'home'); },
+    save: saveDraft,
+    open: () => go('workout', { id }),
+    backto: () => go(S.back),
+    editw: () => { newDraft(byId(S.route.id)); go('add'); },
+    wprev: () => { S.weekOff--; render(); },
+    wnext: () => { if (S.weekOff < 0) S.weekOff++; render(); },
+    day: () => { S.hist.day = v; render(); },
+    dayoff: () => { S.hist.day = ''; render(); },
+    mprev: () => { S.hist.day = ''; S.hist.m--; if (S.hist.m < 0) { S.hist.m = 11; S.hist.y--; } render(); },
+    mnext: () => { S.hist.day = ''; S.hist.m++; if (S.hist.m > 11) { S.hist.m = 0; S.hist.y++; } render(); },
+    cmedit: () => { S.editCm = true; render(); document.getElementById('cmt')?.focus(); },
+    cmcancel: () => { S.editCm = false; render(); },
+    cmsave: () => { byId(S.route.id).comment = document.getElementById('cmt').value.trim(); S.editCm = false; toast('Коментар збережено на цій сторінці'); render(); },
+    lossno: () => { S.confirmLoss = false; render(); },
+    lossyes: () => { S.draft.okLoss = true; S.confirmLoss = false; saveDraft(); },
+    del: () => { S.confirmDel = true; render(); },
+    delno: () => { S.confirmDel = false; render(); },
+    delyes: () => { data = data.filter((w) => w.id !== S.draft.editId); toast('Тренування видалено на цій сторінці'); go(S.back); },
+    exnew: () => openExForm(S.route.id, null),
+    exedit: () => openExForm(S.route.id, +t.getAttribute('data-i')),
+    exback: () => go('workout', { id: S.route.id }),
+    addset: () => { S.exf.sets.push({ w: '', r: '' }); render(); },
+    rmset: () => { S.exf.sets.splice(+t.getAttribute('data-i'), 1); render(); },
+    exsave: saveEx,
+    exdel: () => { byId(S.route.id).exercises.splice(S.exf.index, 1); toast('Вправу видалено на цій сторінці'); go('workout', { id: S.route.id }); },
+    profile: () => { S.menu = false; render(); toast('Профіль: буде на наступному етапі'); },
+    logout: () => { S.menu = false; render(); toast('Вхід і вихід ще не підключені'); },
   };
-  select.addEventListener('change', () => {
-    const [kind, id] = select.value.split(':');
-    const param = { e: 'e', c: 'c', t: 't' }[kind];
-    history.replaceState(null, '', select.value ? `#/last?${param}=${encodeURIComponent(id)}` : '#/last');
-    update();
-  });
-  show(select, result);
-  update();
-}
+  if (actions[a]) actions[a]();
+});
+app.addEventListener('change', (ev) => {
+  const t = ev.target; const a = t.getAttribute('data-act');
+  if (a === 'group') { S.group = t.value; render(); }
+  else if (a === 'hgroup') { S.hist.group = t.value; render(); }
+  else if (t.getAttribute('data-f')) {
+    S.draft[t.getAttribute('data-f')] = t.value;
+    if (t.getAttribute('data-rerender')) { S.draft.errors = {}; render(); } else syncBtn();
+  } else if (t.getAttribute('data-ef')) { S.exf[t.getAttribute('data-ef')] = t.value; S.exf.err = {}; render(); }
+});
+app.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t.getAttribute('data-f') && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) { S.draft[t.getAttribute('data-f')] = t.value; syncBtn(); }
+  else if (t.hasAttribute('data-s')) { S.exf.sets[+t.getAttribute('data-s')][t.getAttribute('data-k')] = t.value; syncBtn(); }
+});
+// свайп по блоку тижня
+let x0 = null;
+app.addEventListener('touchstart', (e) => { x0 = e.target.closest('#weektile') ? e.touches[0].clientX : null; }, { passive: true });
+app.addEventListener('touchend', (e) => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0; x0 = null;
+  if (Math.abs(dx) < 40) return;
+  if (dx > 0) S.weekOff--; else if (S.weekOff < 0) S.weekOff++;
+  render();
+}, { passive: true });
 
-function resultNodes(kind, id) {
-  if (!kind) return [h('p', { class: 'muted' }, 'Обери, що саме показати: покажу лише останній раз.')];
-  let found = null;
-  let name = '';
-  if (kind === 'e') {
-    name = state.exerciseById.get(id)?.name_uk ?? id;
-    found = lastResultForExercise(state.activities, id);
-  } else if (kind === 'c') {
-    name = state.cardioById.get(id)?.name_uk ?? id;
-    found = lastResultForCardioKind(state.activities, id);
-  } else {
-    name = state.typeById.get(id)?.name_uk ?? id;
-    found = lastResultForType(state.activities, id);
-  }
-  if (!found) return [h('p', { class: 'muted' }, `«${name}»: записів ще немає.`)];
-
-  const body = kind === 'e'
-    ? setsList(found.sets)
-    : found.duration_min != null ? h('p', {}, `Тривалість: ${minutes(found.duration_min)}`) : h('p', {}, 'Відвідування');
-  return [
-    h('div', { class: 'card' },
-      h('h3', {}, name),
-      h('p', { class: 'muted' }, `${formatDateUk(found.date)} · ${ago(found.date)}`),
-      body,
-      h('a', { class: 'link', href: `#/activity/${encodeURIComponent(found.activity.id)}` }, 'Відкрити тренування ›')),
-  ];
-}
-
-function renderHistory(query) {
-  setTitle('Історія по місяцях');
-  setTab('history');
-  const years = yearsWithData(state.activities, state.today);
-  const year = years.includes(Number(query.get('y'))) ? Number(query.get('y')) : years[0];
-
-  const select = h('select', { 'aria-label': 'Рік' }, years.map((y) => h('option', { value: y, selected: y === year }, String(y))));
-  select.addEventListener('change', () => {
-    location.hash = `#/history?y=${select.value}`;
-  });
-
-  const rows = monthlyHistory(state.activities, state.catalog, year);
-  const total = rows.reduce((s, r) => s + r.visits, 0);
-  const table = h('table', {},
-    h('thead', {}, h('tr', {}, h('th', {}, 'Місяць'), h('th', {}, 'Візити'), STATS_GROUPS.map((g) => h('th', {}, STATS_GROUP_LABELS[g])))),
-    h('tbody', {}, rows.map((r) =>
-      h('tr', {}, h('td', {}, monthName(r.month)), h('td', { class: r.visits ? '' : 'zero' }, r.visits),
-        STATS_GROUPS.map((g) => h('td', { class: r.groups[g] ? '' : 'zero' }, r.groups[g]))))));
-  show(select, h('div', { class: 'table-wrap' }, table), h('p', { class: 'muted' }, `Усього візитів за ${year}: ${total}`));
-}
-
-// ---------- маршрути ----------
-
-function route() {
-  if (!state) return;
-  const raw = location.hash.replace(/^#/, '') || '/';
-  const [path, qs = ''] = raw.split('?');
-  const query = new URLSearchParams(qs);
-  const parts = path.split('/').filter(Boolean);
-
-  if (parts[0] === 'activity' && parts[1]) renderActivity(decodeURIComponent(parts[1]));
-  else if (parts[0] === 'last') renderLast(query);
-  else if (parts[0] === 'history') renderHistory(query);
-  else renderHome();
-}
-
+// ---------- старт ----------
 async function start() {
   try {
-    const catalog = await getCatalog();
+    catalog = await getCatalog();
     const [profile, activities] = await Promise.all([getProfile(), getActivities(undefined, catalog)]);
-    state = {
-      catalog,
-      profile,
-      activities,
-      today: todayInTz(profile.timezone),
-      typeById: new Map(catalog.activity_types.map((t) => [t.id, t])),
-      exerciseById: new Map(catalog.exercises.map((e) => [e.id, e])),
-      cardioById: new Map(catalog.cardio_kinds.map((c) => [c.id, c])),
-    };
-    route();
+    S.profile = profile;
+    data = activities.map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
+    types = new Map(catalog.activity_types.map((t) => [t.id, t]));
+    TODAY = todayInTz(profile.timezone);
+    const t = parse(TODAY);
+    S.hist.y = t.getFullYear(); S.hist.m = t.getMonth();
+    sortData();
+    render();
   } catch (err) {
     console.error(err);
-    show(h('p', { class: 'error' }, `Не вдалося завантажити дані: ${err.message}`));
+    app.innerHTML = `<p class="err" style="padding:24px">Не вдалося завантажити дані: ${esc(err.message)}</p>`;
   }
 }
-
-window.addEventListener('hashchange', route);
 start();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
