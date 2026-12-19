@@ -70,7 +70,7 @@ function brief(a) {
       return `${ex} ${plural(ex, 'вправа', 'вправи', 'вправ')} · ${sets} ${plural(sets, 'підхід', 'підходи', 'підходів')}`;
     }
     case 'cardio':
-      return `${state.cardioById.get(a.cardio_kind_id).name_uk} · ${minutes(a.duration_min)}`;
+      return `${a.cardio_kind_name_uk} · ${minutes(a.duration_min)}`;
     case 'timed':
       return minutes(a.duration_min);
     default:
@@ -135,7 +135,7 @@ function renderHome() {
       : h('ul', { class: 'list' }, list.map((a) =>
           h('li', {}, h('a', { href: `#/activity/${encodeURIComponent(a.id)}` },
             h('div', { class: 'row' },
-              h('div', { class: 'top' }, h('span', {}, state.typeById.get(a.type_id).name_uk), h('span', { class: 'date' }, formatDateUk(a.date))),
+              h('div', { class: 'top' }, h('span', {}, a.type_name_uk), h('span', { class: 'date' }, formatDateUk(a.date))),
               brief(a) ? h('div', { class: 'brief' }, brief(a)) : null,
               a.comment ? h('div', { class: 'brief' }, `«${a.comment}»`) : null))))),
   );
@@ -150,22 +150,20 @@ function renderActivity(id) {
     return;
   }
   const type = state.typeById.get(a.type_id);
-  setTitle(type.name_uk, { back: true });
+  setTitle(a.type_name_uk, { back: true });
 
   const nodes = [h('p', { class: 'muted' }, `${formatDateUk(a.date)} · ${ago(a.date)}`)];
   if (a.comment) nodes.push(h('div', { class: 'card' }, a.comment));
 
   if (type.kind === 'strength') {
     for (const ex of a.exercises) {
-      const info = state.exerciseById.get(ex.exercise_id);
       nodes.push(h('div', { class: 'card exercise' },
-        h('h3', {}, info.name_uk),
+        h('h3', {}, ex.name_uk),
         setsList(ex.sets),
         h('a', { class: 'link', href: `#/last?e=${encodeURIComponent(ex.exercise_id)}` }, 'Останній результат по вправі ›')));
     }
   } else if (type.kind === 'cardio') {
-    const kind = state.cardioById.get(a.cardio_kind_id);
-    nodes.push(h('div', { class: 'card' }, h('b', {}, kind.name_uk), ` · ${minutes(a.duration_min)}`));
+    nodes.push(h('div', { class: 'card' }, h('b', {}, a.cardio_kind_name_uk), ` · ${minutes(a.duration_min)}`));
   } else if (type.kind === 'timed') {
     nodes.push(h('div', { class: 'card' }, `Тривалість: ${minutes(a.duration_min)}`));
   } else {
@@ -275,7 +273,8 @@ function route() {
 
 async function start() {
   try {
-    const [catalog, profile, activities] = await Promise.all([getCatalog(), getProfile(), getActivities()]);
+    const catalog = await getCatalog();
+    const [profile, activities] = await Promise.all([getProfile(), getActivities(undefined, catalog)]);
     state = {
       catalog,
       profile,

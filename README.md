@@ -49,7 +49,7 @@ npm test           # тести перевірки даних і підраху�
 | Довідники (типи, вправи, кардіо) | `data/catalog.json` |
 | Користувачі | `data/profiles.json` |
 | Тренування (тестові) | `data/activities.json` |
-| Джерело даних для сторінки | `lib/data.js` (на етапі 2 тут з'явиться Supabase) |
+| Джерело даних для сторінки | `lib/data.js` (на етапі 2 тут з'явиться Supabase), `lib/enrich.js` підставляє українські назви |
 | Підрахунки | `lib/stats.js` |
 | Перевірка даних | `lib/validate.js`, `scripts/validate.js` |
 | Списки й межі | `lib/constants.js` |
