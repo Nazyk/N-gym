@@ -1,0 +1,22 @@
+[
+  {
+    "id": "elliptical",
+    "name_uk": "Орбітрек",
+    "is_active": true
+  },
+  {
+    "id": "treadmill",
+    "name_uk": "Бігова доріжка",
+    "is_active": true
+  },
+  {
+    "id": "stationary_bike",
+    "name_uk": "Велотренажер",
+    "is_active": true
+  },
+  {
+    "id": "rowing",
+    "name_uk": "Гребля",
+    "is_active": true
+  }
+]
