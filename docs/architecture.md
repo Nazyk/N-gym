@@ -44,18 +44,18 @@ Email не дублюємо, він зберігається в акаунті �
 
 ### 2. `activity_types`
 
-| `id` | `name_uk` | `kind` | `stats_group` |
-| --- | --- | --- | --- |
-| `full_body_chest` | Full body: груди | strength | strength |
-| `full_body_back` | Full body: спина | strength | strength |
-| `full_body_legs` | Full body: ноги | strength | strength |
-| `cardio` | Кардіо | cardio | cardio |
-| `swimming` | Плавання | timed | swimming |
-| `sauna` | Сауна | visit | sauna |
-| `yoga` | Йога | timed | yoga |
-| `stretching` | Стретчинг | timed | stretching |
+| `id` | `name_uk` | `kind` | `stats_group` | `has_distance` |
+| --- | --- | --- | --- | --- |
+| `full_body_chest` | Full body: груди | strength | strength | ні |
+| `full_body_back` | Full body: спина | strength | strength | ні |
+| `full_body_legs` | Full body: ноги | strength | strength | ні |
+| `cardio` | Кардіо | cardio | cardio | ні |
+| `swimming` | Плавання | timed | swimming | так |
+| `sauna` | Сауна | visit | sauna | ні |
+| `yoga` | Йога | timed | yoga | ні |
+| `stretching` | Стретчинг | timed | stretching | ні |
 
-`kind` каже, що вводимо: `strength` — вправи й підходи, `cardio` — вид кардіо й тривалість, `timed` — лише тривалість, `visit` — лише факт. `stats_group` — група для лічильників (три силові рахуються разом, йога й стретчинг окремо).
+`kind` каже, що вводимо: `strength` — вправи й підходи, `cardio` — вид кардіо й тривалість, `timed` — лише тривалість, `visit` — лише факт. `has_distance` — чи можна вказувати дистанцію в метрах (зараз лише плавання). `stats_group` — група для лічильників (три силові рахуються разом, йога й стретчинг окремо).
 
 ### 3. `exercises`
 
@@ -91,6 +91,7 @@ Email не дублюємо, він зберігається в акаунті �
 | `comment` | ні | до 255 символів |
 | `duration_min` | за типом | ціле число більше 0 |
 | `cardio_kind_id` | за типом | вид кардіо, лише для `cardio` |
+| `distance_m` | ні | дистанція в метрах, ціле число від 1 до 50000; лише для типів із `has_distance` (плавання) |
 
 ### 6. `activity_exercises`
 
@@ -112,7 +113,7 @@ Email не дублюємо, він зберігається в акаунті �
 | --- | --- | --- |
 | `strength` | хоча б одна вправа з хоча б одним підходом | `duration_min`, `cardio_kind_id` |
 | `cardio` | `duration_min`, `cardio_kind_id` | вправи |
-| `timed` | `duration_min` | вправи, `cardio_kind_id` |
+| `timed` | `duration_min` (завжди обов'язкова, для йоги й стретчингу теж) | вправи, `cardio_kind_id` |
 | `visit` | нічого | усе інше |
 
 ### Безпека
