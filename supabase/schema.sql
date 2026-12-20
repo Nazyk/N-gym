@@ -307,6 +307,31 @@ create table if not exists public.payments (
 
 create index if not exists payments_user_type_idx on public.payments (user_id, type_id, activated_on desc);
 
+-- Межі значень: занять від 1 до 1000, сума (необов'язкова) від 1 до 1 000 000 грн.
+-- Спершу перевіряємо наявні оплати. Якщо хоч одна не вкладається в межі, скрипт зупиняється
+-- і називає такі оплати: нічого не змінюється й не видаляється, їх виправляють вручну.
+do $$
+declare
+  bad text;
+begin
+  select string_agg(format('%s (занять: %s, сума: %s)', id, coalesce(sessions_count::text, 'порожньо'), coalesce(amount::text, 'порожньо')), '; ')
+  into bad
+  from public.payments
+  where sessions_count is null
+     or sessions_count not between 1 and 1000
+     or (amount is not null and amount not between 1 and 1000000);
+  if bad is not null then
+    raise exception 'Оплати, що не відповідають новим межам (занять 1..1000, сума 1..1000000): %. Виправ їх вручну й запусти скрипт ще раз.', bad;
+  end if;
+end $$;
+
+alter table public.payments drop constraint if exists payments_sessions_range;
+alter table public.payments add constraint payments_sessions_range
+  check (sessions_count between 1 and 1000);
+alter table public.payments drop constraint if exists payments_amount_range;
+alter table public.payments add constraint payments_amount_range
+  check (amount is null or amount between 1 and 1000000);
+
 -- Перевірки оплати: дата не з майбутнього, оплату можна активувати лише один раз,
 -- дата оплати не пізніша за активацію.
 create or replace function public.payments_validate()
@@ -326,9 +351,18 @@ begin
     end if;
   end if;
 
-  if tg_op = 'UPDATE' and old.activated_on is not null
-     and new.activated_on is distinct from old.activated_on then
-    raise exception 'Оплату вже активовано';
+  if tg_op = 'UPDATE' and old.activated_on is not null then
+    if new.activated_on is distinct from old.activated_on then
+      raise exception 'Оплату вже активовано';
+    end if;
+    -- Після активації змінити можна лише нотатку: інакше лічильник «3 з 8» стане хибним.
+    if new.paid_on is distinct from old.paid_on
+       or new.type_id is distinct from old.type_id
+       or new.sessions_count is distinct from old.sessions_count
+       or new.amount is distinct from old.amount
+       or new.user_id is distinct from old.user_id then
+      raise exception 'Активовану оплату змінити не можна, окрім нотатки';
+    end if;
   end if;
 
   if new.activated_on is not null then
