@@ -17,7 +17,7 @@ export default defineConfig({
   },
   // Сайт зі змін цієї гілки/PR піднімається локально. База і вхід реальні (Supabase).
   webServer: {
-    command: 'npx --yes serve -l 4173 .',
+    command: 'node e2e/server.js',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
   },
