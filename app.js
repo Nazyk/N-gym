@@ -1,8 +1,8 @@
 // N-Gym: екрани й перехід між ними. Дані беремо лише через lib/data.js.
-// Поки немає бази, додавання, правки й видалення працюють тільки в пам'яті сторінки
-// (після оновлення зникають). На етапі 2 їх замінять запити до Supabase.
+// З налаштованим Supabase (config.js) зміни зберігаються в базі після входу.
+// Без нього це демо: зміни живуть лише в пам'яті сторінки.
 
-import { getCatalog, getProfile, getActivities } from './lib/data.js';
+import { USE_SUPABASE, getCatalog, getProfile, getActivities, getSession, signIn, signOut, saveActivity, deleteActivity } from './lib/data.js';
 import { STATS_GROUPS, STATS_GROUP_LABELS, LIMITS } from './lib/constants.js';
 import { todayInTz } from './lib/dates.js';
 import { lastResultForExercise } from './lib/stats.js';
@@ -15,7 +15,9 @@ const WD = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const WD_MON = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const PERIODS = [['week', 'Тиждень'], ['month', 'Місяць'], ['quarter', '3 міс'], ['year', 'Рік']];
 const ICON_EDIT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
-const SAVE_NOTE = 'Поки без бази: зміни зберігаються лише на цій сторінці і зникнуть після оновлення.';
+const SAVE_NOTE = USE_SUPABASE ? '' : 'Поки без бази: зміни зберігаються лише на цій сторінці і зникнуть після оновлення.';
+const noteHtml = () => (SAVE_NOTE ? `${noteHtml()}` : '');
+const SAVED = USE_SUPABASE ? 'Збережено' : 'Збережено на цій сторінці';
 
 let catalog;
 let data = []; // активності користувача у форматі lib/data.js
@@ -39,7 +41,8 @@ const kindOf = (a) => typeOf(a.type_id).kind;
 const groupOf = (a) => typeOf(a.type_id).stats_group;
 const fmtLong = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}`; };
 const byId = (id) => data.find((w) => w.id === id);
-const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `w${Date.now()}${Math.random().toString(36).slice(2, 8)}`);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const cardioName = (id) => catalog.cardio_kinds.find((c) => c.id === id)?.name_uk ?? '';
 const exName = (id) => catalog.exercises.find((e) => e.id === id)?.name_uk ?? id;
 const sortData = () => data.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
@@ -189,14 +192,14 @@ function viewAdd() {
       : '<button class="delbtn" data-act="del">Видалити тренування</button>';
   }
   if (S.confirmLoss) html += '<div class="confirm" style="margin-top:20px">Усі вправи цього тренування буде видалено, бо новий тип їх не має. Продовжити?<div class="b"><button data-act="lossno">Ні</button><button class="yes" data-act="lossyes">Так, змінити</button></div></div>';
-  html += `<div class="note">${SAVE_NOTE}</div><div style="height:20px"></div>`;
+  html += `${noteHtml()}<div style="height:20px"></div>`;
   return `${html}<button class="cta" id="mainbtn"${draftOk() ? '' : ' disabled'} data-act="save">${d.editId ? 'Зберегти' : 'Додати'}</button>`;
 }
 
 function viewSuccess() {
   const w = byId(S.route.id); const ty = typeOf(w.type_id);
   return `<div class="ok"><div class="c">✓</div><b>Тренування додано</b><div class="sm">${esc(ty.name_uk)}<br>${fmtLong(w.date)}${summary(w) && ty.kind !== 'strength' ? ` · ${esc(summary(w))}` : ''}</div></div>
-    <div class="note">${SAVE_NOTE}</div>
+    ${noteHtml()}
     <button class="cta stack" data-act="open" data-id="${w.id}">Перейти до тренування</button><button class="cta sec" data-act="home">На головну</button>`;
 }
 
@@ -241,7 +244,7 @@ function viewExForm() {
     + `${f.sets.length > 1 ? `<button class="x" data-act="rmset" data-i="${i}" aria-label="Прибрати підхід">✕</button>` : ''}</div>`).join('');
   html += '<button class="add" data-act="addset">+ Додати підхід</button><div class="m">Вагу можна лишити порожньою (наприклад підтягування).</div>';
   if (f.index != null) html += '<button class="danger" data-act="exdel">Видалити вправу</button>';
-  return `${html}<div class="note">${SAVE_NOTE}</div><div style="height:70px"></div><button class="cta" id="mainbtn"${exOk() ? '' : ' disabled'} data-act="exsave">Зберегти вправу</button>`;
+  return `${html}${noteHtml()}<div style="height:70px"></div><button class="cta" id="mainbtn"${exOk() ? '' : ' disabled'} data-act="exsave">Зберегти вправу</button>`;
 }
 
 function render() {
@@ -297,7 +300,8 @@ function saveDraft() {
   if (ty.kind === 'strength') w.exercises = w.exercises ?? []; else delete w.exercises;
   if (!w.comment) delete w.comment;
   sortData();
-  if (old) { toast('Збережено на цій сторінці'); go('workout', { id: w.id }); } else go('success', { id: w.id });
+  persist(w);
+  if (old) { toast(SAVED); go('workout', { id: w.id }); } else go('success', { id: w.id });
 }
 function openExForm(wid, index) {
   const w = byId(wid); const x = index != null ? w.exercises[index] : null;
@@ -315,7 +319,8 @@ function saveEx() {
   if (Object.keys(err).length) { render(); return; }
   const sets = f.sets.map((s) => (s.w === '' ? { reps: +s.r } : { reps: +s.r, weight: +s.w }));
   if (f.index != null) w.exercises[f.index] = { exercise_id: f.name, sets }; else w.exercises.push({ exercise_id: f.name, sets });
-  toast('Збережено на цій сторінці'); go('workout', { id: w.id });
+  persist(w);
+  toast(SAVED); go('workout', { id: w.id });
 }
 
 // ---------- події ----------
@@ -343,21 +348,21 @@ app.addEventListener('click', (ev) => {
     mnext: () => { S.hist.day = ''; S.hist.m++; if (S.hist.m > 11) { S.hist.m = 0; S.hist.y++; } render(); },
     cmedit: () => { S.editCm = true; render(); document.getElementById('cmt')?.focus(); },
     cmcancel: () => { S.editCm = false; render(); },
-    cmsave: () => { byId(S.route.id).comment = document.getElementById('cmt').value.trim(); S.editCm = false; toast('Коментар збережено на цій сторінці'); render(); },
+    cmsave: () => { const w = byId(S.route.id); w.comment = document.getElementById('cmt').value.trim(); S.editCm = false; persist(w); toast(USE_SUPABASE ? 'Коментар збережено' : 'Коментар збережено на цій сторінці'); render(); },
     lossno: () => { S.confirmLoss = false; render(); },
     lossyes: () => { S.draft.okLoss = true; S.confirmLoss = false; saveDraft(); },
     del: () => { S.confirmDel = true; render(); },
     delno: () => { S.confirmDel = false; render(); },
-    delyes: () => { data = data.filter((w) => w.id !== S.draft.editId); toast('Тренування видалено на цій сторінці'); go(S.back); },
+    delyes: () => { const id0 = S.draft.editId; data = data.filter((w) => w.id !== id0); remove(id0); toast(USE_SUPABASE ? 'Тренування видалено' : 'Тренування видалено на цій сторінці'); go(S.back); },
     exnew: () => openExForm(S.route.id, null),
     exedit: () => openExForm(S.route.id, +t.getAttribute('data-i')),
     exback: () => go('workout', { id: S.route.id }),
     addset: () => { S.exf.sets.push({ w: '', r: '' }); render(); },
     rmset: () => { S.exf.sets.splice(+t.getAttribute('data-i'), 1); render(); },
     exsave: saveEx,
-    exdel: () => { byId(S.route.id).exercises.splice(S.exf.index, 1); toast('Вправу видалено на цій сторінці'); go('workout', { id: S.route.id }); },
+    exdel: () => { const w = byId(S.route.id); w.exercises.splice(S.exf.index, 1); persist(w); toast(USE_SUPABASE ? 'Вправу видалено' : 'Вправу видалено на цій сторінці'); go('workout', { id: S.route.id }); },
     profile: () => { S.menu = false; render(); toast('Профіль: буде на наступному етапі'); },
-    logout: () => { S.menu = false; render(); toast('Вхід і вихід ще не підключені'); },
+    logout: async () => { S.menu = false; if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; showLogin(); },
   };
   if (actions[a]) actions[a]();
 });
@@ -386,19 +391,71 @@ app.addEventListener('touchend', (e) => {
   render();
 }, { passive: true });
 
+// ---------- збереження в базі ----------
+// Зміна спершу показується на екрані, потім іде в базу. Якщо база відмовила, перечитуємо дані з неї.
+let queue = Promise.resolve();
+function persist(w) {
+  if (!USE_SUPABASE) return;
+  const copy = JSON.parse(JSON.stringify(w));
+  queue = queue.then(() => saveActivity(copy)).catch(onSaveError);
+}
+function remove(id) {
+  if (!USE_SUPABASE) return;
+  queue = queue.then(() => deleteActivity(id)).catch(onSaveError);
+}
+async function onSaveError(err) {
+  console.error(err);
+  toast('Не вдалося зберегти: ' + err.message);
+  try {
+    data = (await getActivities(undefined, catalog)).map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
+    sortData();
+    if (S.route.name === 'workout' && !byId(S.route.id)) S.route = { name: 'home' };
+    render();
+  } catch (e) { console.error(e); }
+}
+
+// ---------- вхід ----------
+function showLogin(msg = '') {
+  app.innerHTML = `<form id="login" style="padding:24px;max-width:420px;margin:0 auto" autocomplete="on">
+    <h1 style="margin:40px 0 24px">N-Gym</h1>
+    <label class="lb" for="em">Пошта</label>
+    <input class="inp" id="em" type="email" name="email" autocomplete="username" required>
+    <label class="lb" for="pw" style="margin-top:12px">Пароль</label>
+    <input class="inp" id="pw" type="password" name="password" autocomplete="current-password" required>
+    <div class="errm" id="lerr">${esc(msg)}</div>
+    <button class="cta" type="submit" id="lbtn">Увійти</button></form>`;
+}
+app.addEventListener('submit', async (ev) => {
+  if (ev.target.id !== 'login') return;
+  ev.preventDefault();
+  const btn = document.getElementById('lbtn'); btn.disabled = true; btn.textContent = 'Входжу…';
+  try {
+    await signIn(document.getElementById('em').value.trim(), document.getElementById('pw').value);
+    app.innerHTML = '<p style="padding:24px;color:#8d989f">Завантаження…</p>';
+    await loadAll();
+  } catch (err) {
+    showLogin(err.message);
+  }
+});
+
 // ---------- старт ----------
+async function loadAll() {
+  catalog = await getCatalog();
+  const [profile, activities] = await Promise.all([getProfile(), getActivities(undefined, catalog)]);
+  S.profile = profile;
+  data = activities.map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
+  types = new Map(catalog.activity_types.map((t) => [t.id, t]));
+  TODAY = todayInTz(profile.timezone);
+  const t = parse(TODAY);
+  S.hist.y = t.getFullYear(); S.hist.m = t.getMonth();
+  S.route = { name: 'home' };
+  sortData();
+  render();
+}
 async function start() {
   try {
-    catalog = await getCatalog();
-    const [profile, activities] = await Promise.all([getProfile(), getActivities(undefined, catalog)]);
-    S.profile = profile;
-    data = activities.map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
-    types = new Map(catalog.activity_types.map((t) => [t.id, t]));
-    TODAY = todayInTz(profile.timezone);
-    const t = parse(TODAY);
-    S.hist.y = t.getFullYear(); S.hist.m = t.getMonth();
-    sortData();
-    render();
+    if (!(await getSession())) { showLogin(); return; }
+    await loadAll();
   } catch (err) {
     console.error(err);
     app.innerHTML = `<p class="err" style="padding:24px">Не вдалося завантажити дані: ${esc(err.message)}</p>`;

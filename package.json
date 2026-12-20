@@ -6,6 +6,8 @@
   "description": "Журнал тренувань для телефона (прототип на JSON)",
   "scripts": {
     "validate": "node scripts/validate.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build:seed": "node scripts/build-seed.js",
+    "test:sql": "bash scripts/test-sql.sh"
   }
 }

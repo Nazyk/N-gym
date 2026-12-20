@@ -45,6 +45,20 @@ npm test           # тести перевірки даних і підраху�
 3. Через хвилину сторінка буде на `https://nazyk.github.io/N-gym/`.
 4. На телефоні відкрий її в браузері й вибери «Додати на головний екран».
 
+## Supabase: налаштування (один раз)
+
+1. У Supabase відкрий **SQL Editor** і виконай по черзі вміст `supabase/schema.sql`, потім `supabase/seed.sql` (обидва можна запускати повторно).
+2. **Authentication → Providers → Email**: вимкни **Allow new users to sign up** (реєстрація лише за запрошенням). Підтвердження пошти можна не вимагати, бо користувачів створюєш сам.
+3. **Authentication → Users → Add user → Create new user**: пошта, пароль, постав **Auto Confirm User**.
+4. Зроби себе адміном: у SQL Editor виконай, підставивши СВОЮ пошту (у репозиторій її не записуй):
+   `update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'ТВОЯ_ПОШТА');`
+5. **Authentication → URL Configuration**: у **Site URL** встав адресу сайту на Vercel.
+6. У `config.js` лежать адреса проєкту й publishable-ключ. Секретні ключі (`service_role`, `sb_secret_…`) сюди й у чат ніколи не вставляй.
+
+Нового користувача (наприклад, Уляну) додаєш так само, кроком 3. Ім'я береться з пошти, змінити можна в таблиці `profiles`.
+
+Перевірка схеми на тимчасовій базі: `npm run test:sql` (потрібен запущений Postgres; те саме робить CI).
+
 ## Файли
 
 | Що | Де |
@@ -53,7 +67,9 @@ npm test           # тести перевірки даних і підраху�
 | Довідники (ключ → українська назва) | `data/catalog/`: `activity_types.json`, `exercises.json`, `cardio_kinds.json` |
 | Користувачі | `data/profiles.json` |
 | Тренування (тестові) | `data/activities.json` |
-| Джерело даних для сторінки | `lib/data.js` (на етапі 2 тут з'явиться Supabase), `lib/enrich.js` підставляє українські назви |
+| Джерело даних для сторінки | `lib/data.js` вибирає: база (`lib/data-supabase.js`) або демо на JSON (`lib/data-json.js`); `lib/enrich.js` підставляє українські назви |
+| Підключення до Supabase | `config.js` (лише адреса й publishable-ключ), `vendor/supabase.js` (бібліотека, зібрана заздалегідь) |
+| База даних | `supabase/schema.sql` (таблиці, правила доступу, `save_activity`), `supabase/seed.sql` (довідники), `supabase/tests/` |
 | Підрахунки | `lib/stats.js` |
 | Перевірка даних | `lib/validate.js`, `scripts/validate.js` |
 | Списки й межі | `lib/constants.js` |
