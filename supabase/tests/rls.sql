@@ -103,10 +103,63 @@ end $$;
 reset role;
 do $$ begin assert (select count(*) from public.activities)=8,'дані A цілі'; end $$;
 
+-- Безпека: B намагається зламати чуже напряму, повз сайт (прямі запити до таблиць і функцій)
+reset role;
+select set_config('t.pid', (select id::text from public.payments where amount=1000), false);
+select set_config('t.sid', (select id::text from public.sets limit 1), false);
+select set_config('t.pa', (select count(*)::text from public.payments), false);
+select set_config('t.sa', (select count(*)::text from public.sets), false);
+select set_config('t.ea', (select count(*)::text from public.activity_exercises), false);
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',false);
+do $$ begin
+ -- вставити запис від імені A
+ perform pg_temp.expect_fail($q$insert into public.activities(user_id,type_id,date) values ('00000000-0000-0000-0000-00000000000a','sauna',current_date)$q$,'');
+ -- підкинути вправу або підхід до активності A
+ perform pg_temp.expect_fail(format($q$insert into public.activity_exercises(activity_id,exercise_id,position) values (%L,(select id from public.exercises limit 1),99)$q$, current_setting('t.aid')),'');
+ perform pg_temp.expect_fail(format($q$insert into public.sets(activity_exercise_id,position,reps) values (%L,99,5)$q$, current_setting('t.sid')),'');
+ -- змінити, активувати, видалити чужу оплату або активність: рядків не знаходить, нічого не змінюється
+ update public.payments set note='зламано', sessions_count=1 where id=current_setting('t.pid')::uuid;
+ update public.activities set comment='зламано' where id=current_setting('t.aid')::uuid;
+ delete from public.payments where id=current_setting('t.pid')::uuid;
+ delete from public.sets;
+ delete from public.activity_exercises;
+ -- чужий профіль: ні змінити, ні перепризначити
+ update public.profiles set display_name='зламано' where id='00000000-0000-0000-0000-00000000000a';
+ assert (select count(*) from public.payments)=0,'B усе ще не бачить оплат A';
+end $$;
+reset role;
+do $$ begin
+ assert (select note from public.payments where id=current_setting('t.pid')::uuid)='тест','оплату A не змінено';
+ assert (select sessions_count from public.payments where id=current_setting('t.pid')::uuid)=8,'кількість занять A не змінено';
+ assert (select count(*) from public.payments)=current_setting('t.pa')::int,'оплати A цілі';
+ assert (select count(*) from public.sets)=current_setting('t.sa')::int,'підходи A цілі';
+ assert (select count(*) from public.activity_exercises)=current_setting('t.ea')::int,'вправи A цілі';
+ assert (select comment from public.activities where id=current_setting('t.aid')::uuid) is distinct from 'зламано','активність A не змінено';
+ assert (select display_name from public.profiles where id='00000000-0000-0000-0000-00000000000a')<>'зламано','профіль A не змінено';
+end $$;
+
+-- звичайний користувач не стає адміном і не змінює каталог (A тут адмін, тож перевіряємо B окремо)
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',false);
+do $$ begin
+ update public.activity_types set name_uk='зламано';
+ assert (select count(*) from public.activity_types where name_uk='зламано')=0,'B не змінив каталог';
+ delete from public.exercises;
+ assert (select count(*) from public.exercises)>0,'каталог вправ цілий';
+end $$;
+reset role;
+
 -- анонім нічого не бачить
 set role anon;
 do $$ begin
  perform pg_temp.expect_fail('select * from public.activities','permission denied');
+ perform pg_temp.expect_fail('select * from public.payments','permission denied');
+ perform pg_temp.expect_fail('select * from public.profiles','permission denied');
+ perform pg_temp.expect_fail('select * from public.sets','permission denied');
+ perform pg_temp.expect_fail('select * from public.exercises','permission denied');
+ perform pg_temp.expect_fail($q$select public.save_activity('{"date":"2020-01-01","type_id":"sauna"}')$q$,'permission denied');
+ perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values ('00000000-0000-0000-0000-00000000000a','yoga','2026-12-20',8)$q$,'permission denied');
 end $$;
 reset role;
 select 'RLS OK' as result;
