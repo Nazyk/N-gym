@@ -3,7 +3,7 @@
 const CACHE = 'n-gym-v4';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
-  'lib/constants.js', 'lib/dates.js', 'lib/data.js', 'lib/data-json.js', 'lib/data-supabase.js', 'lib/enrich.js', 'config.js', 'vendor/supabase.js', 'lib/stats.js',
+  'lib/constants.js', 'lib/dates.js', 'lib/data.js', 'lib/data-json.js', 'lib/data-supabase.js', 'lib/enrich.js', 'config.js', 'vendor/supabase.js', 'lib/stats.js', 'lib/payments.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

@@ -36,3 +36,11 @@ test('використано більше за оплачене: залишок 
   assert.equal(s[0].used, 3);
   assert.equal(s[0].remaining, 0);
 });
+
+test('групування за групою типів: два типи однієї групи рахуються разом', () => {
+  const groupOf = (t) => (t === 'yoga_a' || t === 'yoga_b' ? 'yoga' : t);
+  const a = [{ date: '2026-12-21', type_id: 'yoga_a' }, { date: '2026-12-22', type_id: 'yoga_b' }];
+  const s = summarizePayments([{ id: 'p', type_id: 'yoga_a', sessions_count: 8, paid_on: '2026-12-20', activated_on: '2026-12-20' }], a, groupOf);
+  assert.equal(s[0].used, 2);
+  assert.equal(activePack(s, 'yoga').payment.id, 'p');
+});

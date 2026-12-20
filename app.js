@@ -2,7 +2,8 @@
 // З налаштованим Supabase (config.js) зміни зберігаються в базі після входу.
 // Без нього це демо: зміни живуть лише в пам'яті сторінки.
 
-import { USE_SUPABASE, getCatalog, getProfile, getActivities, getSession, signIn, signOut, saveActivity, deleteActivity } from './lib/data.js';
+import { USE_SUPABASE, getCatalog, getProfile, getActivities, getSession, signIn, signOut, saveActivity, deleteActivity, getPayments, savePayment, activatePayment, deletePayment } from './lib/data.js';
+import { summarizePayments, activePack } from './lib/payments.js';
 import { STATS_GROUPS, STATS_GROUP_LABELS, LIMITS } from './lib/constants.js';
 import { todayInTz } from './lib/dates.js';
 import { lastResultForExercise } from './lib/stats.js';
@@ -16,11 +17,12 @@ const WD_MON = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const PERIODS = [['week', 'Тиждень'], ['month', 'Місяць'], ['quarter', '3 міс'], ['year', 'Рік']];
 const ICON_EDIT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
 const SAVE_NOTE = USE_SUPABASE ? '' : 'Поки без бази: зміни зберігаються лише на цій сторінці і зникнуть після оновлення.';
-const noteHtml = () => (SAVE_NOTE ? `${noteHtml()}` : '');
+const noteHtml = () => (SAVE_NOTE ? `<div class="note">${SAVE_NOTE}</div>` : '');
 const SAVED = USE_SUPABASE ? 'Збережено' : 'Збережено на цій сторінці';
 
 let catalog;
 let data = []; // активності користувача у форматі lib/data.js
+let payments = []; // оплати пакетів занять: { id, type_id, paid_on, sessions_count, amount, note, activated_on }
 let TODAY;
 let types = new Map();
 
@@ -80,7 +82,7 @@ function summary(w) {
 
 // ---------- екрани ----------
 function header(tab) {
-  const tabs = [['home', 'Головна'], ['history', 'Історія'], ['settings', 'Налаштування']];
+  const tabs = [['home', 'Головна'], ['history', 'Історія'], ['payments', 'Оплати']];
   return `<div class="top"><h1>N-Gym</h1><button class="av${S.menu ? ' open' : ''}" data-act="menu" aria-label="Акаунт">${esc((S.profile?.display_name || 'Н').slice(0, 1))}</button>${
     S.menu ? `<div class="menu"><div class="nm"><b>${esc(S.profile?.display_name || '')}</b></div>
       <button class="row" data-act="profile">Профіль<span class="m">›</span></button>
@@ -125,7 +127,7 @@ function viewHome() {
   return `${header('home')}
     <div class="pills">${PERIODS.map((p) => `<button class="${S.period === p[0] ? 'on' : ''}" data-act="period" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
     ${groupSelect(g, 'group')}
-    <div class="row2"><div class="tile"><div class="big">${inP.length}</div><div class="m">${lbl}</div></div><div class="tile"><div class="big">${inW.length}</div><div class="m">${S.weekOff === 0 ? 'за цей тиждень' : 'за обраний тиждень'}</div></div></div>
+    <div class="row2"><div class="tile"><div class="big">${inP.length}</div><div class="m">${lbl}</div></div>${rightTile(g, inW.length)}</div>
     <div class="tile" id="weektile"><div class="wh"><button data-act="wprev" aria-label="Попередній тиждень">‹</button><span style="font-size:14px">${wlbl}</span><span class="m" style="flex:1;text-align:right;margin-right:6px">${rng}</span><button data-act="wnext" aria-label="Наступний тиждень"${S.weekOff >= 0 ? ' disabled' : ''}>›</button></div><div class="wk">${days}</div></div>
     <div class="tile"><div class="m">За типами</div>${typeTiles}</div>
     <div class="tile"><div class="m">Останні активності</div>${last || '<div class="empty">Тренувань поки немає</div>'}</div>
@@ -158,13 +160,6 @@ function viewHistory() {
     ${h.day ? `<div class="pills" style="margin-top:12px"><button class="on" data-act="dayoff">${fmtLong(h.day).slice(0, -5)} ✕</button></div>` : ''}
     <div class="hist">${rows}</div>
     <button class="cta" data-act="new">Додати тренування</button>`;
-}
-
-function viewSettings() {
-  return `${header('settings')}
-    <div class="tile"><div style="display:flex;justify-content:space-between"><span>Мова</span><span class="m">Українська</span></div></div>
-    <div class="tile"><div style="display:flex;justify-content:space-between"><span>Тема</span><span class="m">Темна (світла згодом)</span></div></div>
-    <div class="empty">Налаштування поза MVP, тут лише місце під них.</div>`;
 }
 
 const fieldErr = (k) => (S.draft.errors[k] ? `<div class="errm">${S.draft.errors[k]}</div>` : '');
@@ -201,6 +196,84 @@ function viewSuccess() {
   return `<div class="ok"><div class="c">✓</div><b>Тренування додано</b><div class="sm">${esc(ty.name_uk)}<br>${fmtLong(w.date)}${summary(w) && ty.kind !== 'strength' ? ` · ${esc(summary(w))}` : ''}</div></div>
     ${noteHtml()}
     <button class="cta stack" data-act="open" data-id="${w.id}">Перейти до тренування</button><button class="cta sec" data-act="home">На головну</button>`;
+}
+
+// ---------- оплати (пакети занять) ----------
+const groupOfType = (id) => typeOf(id)?.stats_group ?? id;
+const packSummary = () => summarizePayments(payments, data.filter(counted), groupOfType);
+const stateOf = (p) => packSummary().find((x) => x.payment.id === p.id);
+const STATE_LABEL = { pending: 'Не активована', closed: 'Закрита' };
+function stateLabel(x) { return STATE_LABEL[x.state] ?? (x.used >= x.total ? 'Використана' : 'Активна'); }
+// Плитка пакета для групи: null, якщо для групи немає оплат.
+function pack(g) {
+  if (!g || !payments.some((q) => groupOfType(q.type_id) === g)) return null;
+  const a = activePack(packSummary(), g);
+  if (!a) return { none: true };
+  const used = Math.min(a.used, a.total);
+  return { total: a.total, used, left: a.total - used };
+}
+function rightTile(g, weekCount) {
+  const p = pack(g);
+  if (p && p.none) return '<div class="tile"><div class="big">—</div><div class="m">немає активної оплати</div></div>';
+  if (!p) return `<div class="tile"><div class="big">${weekCount}</div><div class="m">${S.weekOff === 0 ? 'за цей тиждень' : 'за обраний тиждень'}</div></div>`;
+  const segs = Array.from({ length: p.total }, (_, i) => `<i class="${i < p.used ? 'on' : ''}"></i>`).join('');
+  return `<div class="tile${p.left ? '' : ' full'}"><div class="big">${p.used}<span class="of"> з ${p.total}</span></div><div class="segs">${segs}</div><div class="m">${p.left ? `лишилось ${p.left}` : 'пакет закінчився'}</div></div>`;
+}
+const payFinder = (id) => payments.find((x) => x.id === id);
+
+function viewPayments() {
+  const rows = payments.length
+    ? payments.slice().sort((a, b) => (a.paid_on < b.paid_on ? 1 : a.paid_on > b.paid_on ? -1 : 0)).map((p) => {
+      const dd = parse(p.paid_on);
+      return `<button class="rw" data-act="payopen" data-id="${p.id}"><span class="d">${dd.getDate()} ${MONTHS_GEN[dd.getMonth()].slice(0, 3)}</span><span class="t">${esc(typeOf(p.type_id)?.name_uk ?? p.type_id)}</span><span class="s">${p.sessions_count} занять${p.amount ? ` · ${p.amount} ₴` : ''}${p.activated_on ? '' : ' · не активована'}</span></button>`;
+    }).join('')
+    : '<div class="empty"><b style="display:block;font-size:17px;color:#e8ecef;margin-bottom:8px">Оплат ще немає</b>Тут зʼявляться оплати пакетів занять, наприклад йоги чи стретчингу.<br>Якщо за заняття платити не потрібно, нічого додавати не треба.</div>';
+  return `${header('payments')}<div class="hist" style="margin-top:0">${rows}</div><button class="cta" data-act="newpay">Додати оплату</button>`;
+}
+function viewPayDetail() {
+  const p = payFinder(S.route.id);
+  if (!p) return `${header('payments')}<div class="empty">Оплату не знайдено</div>`;
+  const dd = parse(p.paid_on); const ps = stateOf(p);
+  const rows = drow('Дата оплати', `${dd.getDate()} ${MONTHS_GEN[dd.getMonth()]} ${dd.getFullYear()}`)
+    + drow('Тип', esc(typeOf(p.type_id)?.name_uk ?? p.type_id)) + drow('Занять оплачено', p.sessions_count)
+    + drow('Сума', p.amount ? `${p.amount} ₴` : '<span class="m">не вказано</span>')
+    + drow('Статус', stateLabel(ps))
+    + (p.activated_on ? drow('Активована', fmtLong(p.activated_on).slice(0, -5)) + drow('Використано', `${ps.used} з ${p.sessions_count}`) : '')
+    + drow('Нотатка', p.note ? esc(p.note) : '<span class="m">не вказано</span>');
+  let tail = '';
+  if (ps.state === 'pending') {
+    if (S.confirmDel) {
+      const cur = activePack(packSummary(), groupOfType(p.type_id));
+      const burn = cur && cur.remaining > 0 ? `Поточна оплата ще має невикористані заняття (${cur.remaining}). Вони згорять. ` : '';
+      tail = `<div class="confirm" style="margin-top:20px">${burn}Активувати цю оплату? Лічильник почнеться з 0 з ${p.sessions_count}.<div class="b"><button data-act="delno">Ні</button><button class="yes" data-act="actyes">Так, активувати</button></div></div>`;
+    } else tail = '<div style="height:70px"></div><button class="cta" data-act="actask">Активувати</button>';
+  }
+  return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><b>Оплата</b><button class="r ic" data-act="payedit" aria-label="Редагувати">${ICON_EDIT}</button></div><div class="tile dtl">${rows}</div>${tail}`;
+}
+const payLate = (d) => !!(d.editId && payFinder(d.editId)?.activated_on && d.date > payFinder(d.editId).activated_on);
+function payOk() {
+  const d = S.pdraft;
+  return !!d.date && d.date <= TODAY && !!d.type && isPosInt(d.sessions) && (d.amount === '' || isPosInt(d.amount)) && !payLate(d);
+}
+function viewAddPay() {
+  const d = S.pdraft;
+  return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><b>${d.editId ? 'Редагувати оплату' : 'Додати оплату'}</b><span></span></div>
+    <div class="lb" style="margin-top:6px">Дата оплати</div><input class="inp${payLate(d) ? ' err' : ''}" type="date" data-pf="date" value="${d.date}" max="${TODAY}">${payLate(d) ? '<div class="errm">Дата оплати не може бути пізніше за активацію</div>' : ''}
+    <div class="lb">Тип</div><select class="sel" data-pf="type"><option value="">Оберіть тип</option>${
+      catalog.activity_types.filter((t) => t.is_active || t.id === d.type).map((t) => `<option value="${t.id}"${d.type === t.id ? ' selected' : ''}>${esc(t.name_uk)}</option>`).join('')}</select>
+    <div class="lb">Кількість занять <span class="req">*</span></div><input class="inp" type="number" inputmode="numeric" min="1" step="1" data-pf="sessions" value="${esc(d.sessions)}" placeholder="наприклад 8">
+    <div class="lb">Сума, ₴ <span class="m">(необов'язково)</span></div><input class="inp" type="number" inputmode="numeric" min="1" step="1" data-pf="amount" value="${esc(d.amount)}" placeholder="наприклад 1600">
+    <div class="lb">Нотатка <span class="m">(необов'язково)</span></div><textarea class="inp" maxlength="${LIMITS.commentMax}" rows="3" data-pf="note" placeholder="Наприклад: оплатила Уляна готівкою">${esc(d.note || '')}</textarea>${
+    d.editId ? (S.confirmDel
+      ? '<div class="confirm" style="margin-top:20px">Ви впевнені, що хочете видалити оплату? Цю дію не можна скасувати.<div class="b"><button data-act="delno">Ні</button><button class="yes" data-act="paydelyes">Так, видалити</button></div></div>'
+      : '<button class="delbtn" data-act="del">Видалити оплату</button>') : ''}
+    <div style="height:90px"></div><button class="cta" id="paybtn"${payOk() ? '' : ' disabled'} data-act="paysave">${d.editId ? 'Зберегти' : 'Додати'}</button>`;
+}
+function viewPaySuccess() {
+  const p = payFinder(S.route.id);
+  if (!p) return viewPayments();
+  return `<div class="ok"><div class="c">✓</div><b>Оплату додано</b><div class="sm">${esc(typeOf(p.type_id)?.name_uk ?? p.type_id)}<br>${fmtLong(p.paid_on)} · ${p.sessions_count} занять${p.amount ? ` · ${p.amount} ₴` : ''}${p.note ? `<br>${esc(p.note)}` : ''}</div></div>
+    <button class="cta stack" data-act="payact" data-id="${p.id}">Активувати оплату</button><button class="cta sec" data-act="home">На головну</button>`;
 }
 
 const drow = (l, v) => `<div class="dr"><span class="m">${l}</span><span>${v}</span></div>`;
@@ -249,7 +322,7 @@ function viewExForm() {
 
 function render() {
   const r = S.route.name;
-  const views = { home: viewHome, history: viewHistory, settings: viewSettings, add: viewAdd, success: viewSuccess, workout: viewWorkout, exform: viewExForm };
+  const views = { home: viewHome, history: viewHistory, payments: viewPayments, addpay: viewAddPay, paydetail: viewPayDetail, paysuccess: viewPaySuccess, add: viewAdd, success: viewSuccess, workout: viewWorkout, exform: viewExForm };
   app.innerHTML = (views[r] || viewHome)();
 }
 
@@ -287,6 +360,12 @@ function saveDraft() {
     if (ty && ty.kind === 'cardio' && !d.ck) e.ck = 'Оберіть вид кардіо';
     if (ty && (ty.kind === 'cardio' || ty.kind === 'timed') && !isPosInt(d.duration)) e.duration = 'Вкажіть тривалість у хвилинах (ціле число)';
     d.errors = e; render(); return;
+  }
+  if (!d.editId) {
+    const ap = activePack(packSummary(), ty.stats_group);
+    if (ap && d.date >= ap.payment.activated_on && ap.used >= ap.total) {
+      d.errors = { type: `Оплачені заняття закінчились (${ap.total} з ${ap.total}). Спочатку додай і активуй нову оплату.` }; render(); return;
+    }
   }
   const old = d.editId ? byId(d.editId) : null;
   if (old && kindOf(old) === 'strength' && (old.exercises ?? []).length && ty.kind !== 'strength' && !d.okLoss) { S.confirmLoss = true; render(); return; }
@@ -361,12 +440,46 @@ app.addEventListener('click', (ev) => {
     rmset: () => { S.exf.sets.splice(+t.getAttribute('data-i'), 1); render(); },
     exsave: saveEx,
     exdel: () => { const w = byId(S.route.id); w.exercises.splice(S.exf.index, 1); persist(w); toast(USE_SUPABASE ? 'Вправу видалено' : 'Вправу видалено на цій сторінці'); go('workout', { id: S.route.id }); },
+    newpay: () => { S.pdraft = { date: TODAY, type: '', sessions: '', amount: '', note: '' }; go('addpay'); },
+    paycancel: () => { if (S.route.name === 'addpay' && S.pdraft?.editId) go('paydetail', { id: S.pdraft.editId }); else go('payments'); },
+    payopen: () => go('paydetail', { id }),
+    payact: () => { go('paydetail', { id }); S.confirmDel = true; render(); },
+    actask: () => { S.confirmDel = true; render(); },
+    actyes: () => {
+      const p = payFinder(S.route.id); p.activated_on = TODAY; S.confirmDel = false;
+      persistPayment(() => activatePayment(p.id, TODAY)); toast('Оплату активовано'); render();
+    },
+    payedit: () => {
+      const p = payFinder(S.route.id);
+      S.pdraft = { editId: p.id, date: p.paid_on, type: p.type_id, sessions: String(p.sessions_count), amount: p.amount ? String(p.amount) : '', note: p.note || '' };
+      go('addpay');
+    },
+    paydelyes: () => { const eid = S.pdraft.editId; payments = payments.filter((x) => x.id !== eid); persistPayment(() => deletePayment(eid)); toast('Оплату видалено'); go('payments'); },
+    paysave: () => {
+      const d = S.pdraft;
+      const rec = { id: d.editId || uid(), paid_on: d.date, type_id: d.type, sessions_count: +d.sessions, amount: d.amount === '' ? null : +d.amount, note: (d.note || '').trim() || null };
+      if (d.editId) {
+        const old = payFinder(d.editId); Object.assign(old, rec);
+        persistPayment(() => savePayment(old)); toast('Оплату збережено'); go('paydetail', { id: d.editId });
+      } else {
+        const full = { ...rec, activated_on: null }; payments.push(full);
+        persistPayment(() => savePayment(full)); go('paysuccess', { id: full.id });
+      }
+    },
     profile: () => { S.menu = false; render(); toast('Профіль: буде на наступному етапі'); },
-    logout: async () => { S.menu = false; if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; showLogin(); },
+    logout: async () => { S.menu = false; if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; payments = []; showLogin(); },
   };
   if (actions[a]) actions[a]();
 });
+function payField(t) {
+  const f = t.getAttribute('data-pf');
+  if (!f || !S.pdraft) return false;
+  S.pdraft[f] = t.value;
+  if (t.tagName === 'SELECT' || f === 'date') render(); else { const b = document.getElementById('paybtn'); if (b) b.disabled = !payOk(); }
+  return true;
+}
 app.addEventListener('change', (ev) => {
+  if (ev.target.getAttribute('data-pf') && S.pdraft) { payField(ev.target); return; }
   const t = ev.target; const a = t.getAttribute('data-act');
   if (a === 'group') { S.group = t.value; render(); }
   else if (a === 'hgroup') { S.hist.group = t.value; render(); }
@@ -377,6 +490,7 @@ app.addEventListener('change', (ev) => {
 });
 app.addEventListener('input', (ev) => {
   const t = ev.target;
+  if (t.getAttribute('data-pf') && t.tagName !== 'SELECT' && t.getAttribute('data-pf') !== 'date') { payField(t); return; }
   if (t.getAttribute('data-f') && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) { S.draft[t.getAttribute('data-f')] = t.value; syncBtn(); }
   else if (t.hasAttribute('data-s')) { S.exf.sets[+t.getAttribute('data-s')][t.getAttribute('data-k')] = t.value; syncBtn(); }
 });
@@ -399,6 +513,10 @@ function persist(w) {
   const copy = JSON.parse(JSON.stringify(w));
   queue = queue.then(() => saveActivity(copy)).catch(onSaveError);
 }
+function persistPayment(fn) {
+  if (!USE_SUPABASE) return;
+  queue = queue.then(fn).catch(onSaveError);
+}
 function remove(id) {
   if (!USE_SUPABASE) return;
   queue = queue.then(() => deleteActivity(id)).catch(onSaveError);
@@ -408,6 +526,7 @@ async function onSaveError(err) {
   toast('Не вдалося зберегти: ' + err.message);
   try {
     data = (await getActivities(undefined, catalog)).map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
+    payments = await getPayments();
     sortData();
     if (S.route.name === 'workout' && !byId(S.route.id)) S.route = { name: 'home' };
     render();
@@ -475,6 +594,7 @@ async function loadAll() {
   catalog = await getCatalog();
   const [profile, activities] = await Promise.all([getProfile(), getActivities(undefined, catalog)]);
   S.profile = profile;
+  payments = await getPayments();
   data = activities.map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
   types = new Map(catalog.activity_types.map((t) => [t.id, t]));
   TODAY = todayInTz(profile.timezone);

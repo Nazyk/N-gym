@@ -307,6 +307,97 @@ create table if not exists public.payments (
 
 create index if not exists payments_user_type_idx on public.payments (user_id, type_id, activated_on desc);
 
+-- Перевірки оплати: дата не з майбутнього, оплату можна активувати лише один раз,
+-- дата оплати не пізніша за активацію.
+create or replace function public.payments_validate()
+returns trigger
+language plpgsql
+as $$
+declare
+  today date;
+begin
+  select (now() at time zone coalesce(timezone, 'Europe/Kyiv'))::date into today
+  from public.profiles where id = new.user_id;
+  today := coalesce(today, current_date);
+
+  if tg_op = 'INSERT' or new.paid_on is distinct from old.paid_on then
+    if new.paid_on > today then
+      raise exception 'Дата оплати не може бути в майбутньому';
+    end if;
+  end if;
+
+  if tg_op = 'UPDATE' and old.activated_on is not null
+     and new.activated_on is distinct from old.activated_on then
+    raise exception 'Оплату вже активовано';
+  end if;
+
+  if new.activated_on is not null then
+    if new.activated_on > today then
+      raise exception 'Дата активації не може бути в майбутньому';
+    end if;
+    if new.activated_on < new.paid_on then
+      raise exception 'Дата оплати не може бути пізніше за активацію';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists payments_validate on public.payments;
+create trigger payments_validate
+  before insert or update on public.payments
+  for each row execute function public.payments_validate();
+
+-- Нове заняття понад оплачені: якщо для групи типів є активна оплата й усі її заняття
+-- вже використані, нове заняття (дата від активації) не зберігається.
+-- Редагування наявного заняття не перевіряється.
+create or replace function public.activities_pack_limit()
+returns trigger
+language plpgsql
+as $$
+declare
+  grp  text;
+  pk   record;
+  used integer;
+begin
+  if exists (select 1 from public.activities where id = new.id) then
+    return new;
+  end if;
+
+  select stats_group into grp from public.activity_types where id = new.type_id;
+
+  select p.activated_on, p.sessions_count into pk
+  from public.payments p
+  join public.activity_types t on t.id = p.type_id
+  where p.user_id = new.user_id and t.stats_group = grp and p.activated_on is not null
+  order by p.activated_on desc, p.paid_on desc, p.id desc
+  limit 1;
+
+  if not found or new.date < pk.activated_on then
+    return new;
+  end if;
+
+  select count(*) into used
+  from public.activities a
+  join public.activity_types t on t.id = a.type_id
+  where a.user_id = new.user_id and t.stats_group = grp and a.date >= pk.activated_on
+    and (t.kind <> 'strength'
+         or exists (select 1 from public.activity_exercises ae where ae.activity_id = a.id));
+
+  if used >= pk.sessions_count then
+    raise exception 'Оплачені заняття закінчились (% з %). Спочатку додай і активуй нову оплату.', pk.sessions_count, pk.sessions_count;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists activities_pack_limit on public.activities;
+create trigger activities_pack_limit
+  before insert on public.activities
+  for each row execute function public.activities_pack_limit();
+
 drop trigger if exists payments_updated_at on public.payments;
 create trigger payments_updated_at
   before update on public.payments
