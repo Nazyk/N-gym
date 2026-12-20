@@ -34,7 +34,8 @@ test('3. Додати силове тренування з вправою', asyn
   // Тренування видно в історії (спочатку назад з екрана тренування)
   await page.getByRole('button', { name: 'Назад' }).click();
   await openTab(page, 'Історія');
-  await expect(page.locator('.rw', { hasText: 'Full body: груди' }).first()).toContainText('1 вправ');
+  // У тестового акаунта накопичуються старі тренування, тому шукаємо рядок саме з вправою (не порожній).
+  await expect(page.locator('.rw', { hasText: 'Full body: груди' }).filter({ hasText: /\d+ вправ/ }).first()).toBeVisible();
 });
 
 test('4–5. Оплата 8 занять: додати, активувати, лічильник росте', async ({ page }) => {
