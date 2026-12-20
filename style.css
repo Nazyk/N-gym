@@ -102,3 +102,4 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .big .of{font-size:20px;font-weight:500;color:#8d989f}
 .segs{display:flex;gap:4px;margin:10px 0 8px}.segs i{flex:1;height:6px;border-radius:3px;background:#2a3036}.segs i.on{background:#8fc1c8}
 .tile.full .big,.tile.full .big .of{color:#e0b45a}.tile.full .segs i.on{background:#e0b45a}.tile.full .m{color:#e0b45a}
+.inp:disabled,.sel:disabled{opacity:.55;cursor:not-allowed}

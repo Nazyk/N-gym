@@ -3,7 +3,7 @@
 // Без нього це демо: зміни живуть лише в пам'яті сторінки.
 
 import { USE_SUPABASE, getCatalog, getProfile, getActivities, getSession, signIn, signOut, saveActivity, deleteActivity, getPayments, savePayment, activatePayment, deletePayment } from './lib/data.js';
-import { summarizePayments, activePack } from './lib/payments.js';
+import { summarizePayments, activePack, validatePaymentFields } from './lib/payments.js';
 import { STATS_GROUPS, STATS_GROUP_LABELS, LIMITS } from './lib/constants.js';
 import { todayInTz } from './lib/dates.js';
 import { lastResultForExercise } from './lib/stats.js';
@@ -56,7 +56,7 @@ function go(name, extra) {
   const prev = S.route.name;
   if (name === 'workout' && (prev === 'home' || prev === 'history')) S.back = prev;
   S.route = { name, ...(extra || {}) };
-  S.menu = false; S.editCm = false; S.confirmDel = false; S.confirmLoss = false;
+  S.menu = false; S.editCm = false; S.confirmDel = false; S.confirmLoss = false; S.payError = null;
   render(); window.scrollTo(0, 0);
 }
 function toast(t) {
@@ -245,29 +245,49 @@ function viewPayDetail() {
     if (S.confirmDel) {
       const cur = activePack(packSummary(), groupOfType(p.type_id));
       const burn = cur && cur.remaining > 0 ? `Поточна оплата ще має невикористані заняття (${cur.remaining}). Вони згорять. ` : '';
-      tail = `<div class="confirm" style="margin-top:20px">${burn}Активувати цю оплату? Лічильник почнеться з 0 з ${p.sessions_count}.<div class="b"><button data-act="delno">Ні</button><button class="yes" data-act="actyes">Так, активувати</button></div></div>`;
+      tail = `<div class="confirm" style="margin-top:20px">${burn}Активувати цю оплату? Лічильник почнеться з 0 з ${p.sessions_count}.<div class="b"><button data-act="delno"${S.paySaving ? ' disabled' : ''}>Ні</button><button class="yes" data-act="actyes"${S.paySaving ? ' disabled' : ''}>${S.paySaving ? 'Активуємо…' : 'Так, активувати'}</button></div></div>`;
     } else tail = '<div style="height:70px"></div><button class="cta" data-act="actask">Активувати</button>';
   }
-  return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><b>Оплата</b><button class="r ic" data-act="payedit" aria-label="Редагувати">${ICON_EDIT}</button></div><div class="tile dtl">${rows}</div>${tail}`;
+  return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><b>Оплата</b><button class="r ic" data-act="payedit" aria-label="Редагувати">${ICON_EDIT}</button></div><div class="tile dtl">${rows}</div>${payErrBox()}${tail}`;
 }
+const payErrBox = () => (S.payError ? `<div class="errbox" id="payerr" role="alert">${esc(S.payError)}</div>` : '');
+const payLocked = (d) => !!(d.editId && payFinder(d.editId)?.activated_on);
 const payLate = (d) => !!(d.editId && payFinder(d.editId)?.activated_on && d.date > payFinder(d.editId).activated_on);
 function payOk() {
   const d = S.pdraft;
-  return !!d.date && d.date <= TODAY && !!d.type && isPosInt(d.sessions) && (d.amount === '' || isPosInt(d.amount)) && !payLate(d);
+  return !!d.date && d.date <= TODAY && !!d.type && !Object.keys(validatePaymentFields(d)).length && !payLate(d);
+}
+// Помилку поля показуємо, коли в ньому щось введено або поле вже зачепили.
+const payFieldErr = (k) => {
+  const d = S.pdraft;
+  return d.touched?.[k] || String(d[k] ?? '').trim() !== '' ? (validatePaymentFields(d)[k] || '') : '';
+};
+function syncPay(f) {
+  const d = S.pdraft; d.touched = d.touched || {}; if (f) d.touched[f] = true;
+  for (const k of ['sessions', 'amount']) {
+    const m = payFieldErr(k);
+    const el = document.getElementById(`err-${k}`); if (el) { el.textContent = m; el.hidden = !m; }
+    const inp = app.querySelector(`[data-pf="${k}"]`); if (inp) inp.classList.toggle('err', !!m);
+  }
+  const eb = document.getElementById('payerr'); if (eb) { S.payError = null; eb.remove(); }
+  const b = document.getElementById('paybtn'); if (b) b.disabled = !payOk() || !!S.paySaving;
 }
 function viewAddPay() {
-  const d = S.pdraft;
+  const d = S.pdraft; const lk = payLocked(d); const dis = lk || S.paySaving ? ' disabled' : '';
+  const lkTxt = lk ? ' <span class="m">(зафіксовано після активації)</span>' : '';
+  const sErr = payFieldErr('sessions'); const aErr = payFieldErr('amount');
   return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><b>${d.editId ? 'Редагувати оплату' : 'Додати оплату'}</b><span></span></div>
-    <div class="lb" style="margin-top:6px">Дата оплати</div><input class="inp${payLate(d) ? ' err' : ''}" type="date" data-pf="date" value="${d.date}" max="${TODAY}">${payLate(d) ? '<div class="errm">Дата оплати не може бути пізніше за активацію</div>' : ''}
-    <div class="lb">Тип</div><select class="sel" data-pf="type"><option value="">Оберіть тип</option>${
+    ${lk ? '<div class="note" style="margin:0 0 6px;text-align:left">Оплату активовано: змінити тепер можна лише нотатку.</div>' : ''}
+    <div class="lb" style="margin-top:6px">Дата оплати${lkTxt}</div><input class="inp${payLate(d) ? ' err' : ''}" type="date" data-pf="date" value="${d.date}" max="${TODAY}"${dis}>${payLate(d) ? '<div class="errm">Дата оплати не може бути пізніше за активацію</div>' : ''}
+    <div class="lb">Тип${lkTxt}</div><select class="sel" data-pf="type"${dis}><option value="">Оберіть тип</option>${
       catalog.activity_types.filter((t) => t.is_active || t.id === d.type).map((t) => `<option value="${t.id}"${d.type === t.id ? ' selected' : ''}>${esc(t.name_uk)}</option>`).join('')}</select>
-    <div class="lb">Кількість занять <span class="req">*</span></div><input class="inp" type="number" inputmode="numeric" min="1" step="1" data-pf="sessions" value="${esc(d.sessions)}" placeholder="наприклад 8">
-    <div class="lb">Сума, ₴ <span class="m">(необов'язково)</span></div><input class="inp" type="number" inputmode="numeric" min="1" step="1" data-pf="amount" value="${esc(d.amount)}" placeholder="наприклад 1600">
-    <div class="lb">Нотатка <span class="m">(необов'язково)</span></div><textarea class="inp" maxlength="${LIMITS.commentMax}" rows="3" data-pf="note" placeholder="Наприклад: оплатила Уляна готівкою">${esc(d.note || '')}</textarea>${
+    <div class="lb">Кількість занять <span class="req">*</span>${lkTxt}</div><input class="inp${sErr ? ' err' : ''}" type="number" inputmode="numeric" min="${LIMITS.paySessionsMin}" max="${LIMITS.paySessionsMax}" step="1" data-pf="sessions" value="${esc(d.sessions)}" placeholder="наприклад 8"${dis}><div class="errm" id="err-sessions"${sErr ? '' : ' hidden'}>${esc(sErr)}</div>
+    <div class="lb">Сума, ₴ <span class="m">(необов'язково)</span>${lkTxt}</div><input class="inp${aErr ? ' err' : ''}" type="number" inputmode="numeric" min="${LIMITS.payAmountMin}" max="${LIMITS.payAmountMax}" step="1" data-pf="amount" value="${esc(d.amount)}" placeholder="наприклад 1600"${dis}><div class="errm" id="err-amount"${aErr ? '' : ' hidden'}>${esc(aErr)}</div>
+    <div class="lb">Нотатка <span class="m">(необов'язково)</span></div><textarea class="inp" maxlength="${LIMITS.commentMax}" rows="3" data-pf="note" placeholder="Наприклад: оплатила Уляна готівкою"${S.paySaving ? ' disabled' : ''}>${esc(d.note || '')}</textarea>${payErrBox()}${
     d.editId ? (S.confirmDel
-      ? '<div class="confirm" style="margin-top:20px">Ви впевнені, що хочете видалити оплату? Цю дію не можна скасувати.<div class="b"><button data-act="delno">Ні</button><button class="yes" data-act="paydelyes">Так, видалити</button></div></div>'
+      ? `<div class="confirm" style="margin-top:20px">Ви впевнені, що хочете видалити оплату? Цю дію не можна скасувати.<div class="b"><button data-act="delno"${S.paySaving ? ' disabled' : ''}>Ні</button><button class="yes" data-act="paydelyes"${S.paySaving ? ' disabled' : ''}>${S.paySaving ? 'Видаляємо…' : 'Так, видалити'}</button></div></div>`
       : '<button class="delbtn" data-act="del">Видалити оплату</button>') : ''}
-    <div style="height:90px"></div><button class="cta" id="paybtn"${payOk() ? '' : ' disabled'} data-act="paysave">${d.editId ? 'Зберегти' : 'Додати'}</button>`;
+    <div style="height:90px"></div><button class="cta" id="paybtn"${payOk() && !S.paySaving ? '' : ' disabled'} data-act="paysave">${S.paySaving && !S.confirmDel ? 'Зберігаємо…' : d.editId ? 'Зберегти' : 'Додати'}</button>`;
 }
 function viewPaySuccess() {
   const p = payFinder(S.route.id);
@@ -440,31 +460,50 @@ app.addEventListener('click', (ev) => {
     rmset: () => { S.exf.sets.splice(+t.getAttribute('data-i'), 1); render(); },
     exsave: saveEx,
     exdel: () => { const w = byId(S.route.id); w.exercises.splice(S.exf.index, 1); persist(w); toast(USE_SUPABASE ? 'Вправу видалено' : 'Вправу видалено на цій сторінці'); go('workout', { id: S.route.id }); },
-    newpay: () => { S.pdraft = { date: TODAY, type: '', sessions: '', amount: '', note: '' }; go('addpay'); },
+    newpay: () => { S.pdraft = { date: TODAY, type: '', sessions: '', amount: '', note: '', touched: {} }; go('addpay'); },
     paycancel: () => { if (S.route.name === 'addpay' && S.pdraft?.editId) go('paydetail', { id: S.pdraft.editId }); else go('payments'); },
     payopen: () => go('paydetail', { id }),
     payact: () => { go('paydetail', { id }); S.confirmDel = true; render(); },
     actask: () => { S.confirmDel = true; render(); },
-    actyes: () => {
-      const p = payFinder(S.route.id); p.activated_on = TODAY; S.confirmDel = false;
-      persistPayment(() => activatePayment(p.id, TODAY)); toast('Оплату активовано'); render();
+    actyes: async () => {
+      if (S.paySaving) return;
+      const p = payFinder(S.route.id); const rid = p.id;
+      S.paySaving = true; S.payError = null; render();
+      const err = await payRequest(() => activatePayment(rid, TODAY));
+      S.paySaving = false;
+      if (err) { if (S.route.id === rid) { S.payError = err; render(); } return; }
+      p.activated_on = TODAY; S.confirmDel = false; toast('Оплату активовано'); render();
     },
     payedit: () => {
       const p = payFinder(S.route.id);
-      S.pdraft = { editId: p.id, date: p.paid_on, type: p.type_id, sessions: String(p.sessions_count), amount: p.amount ? String(p.amount) : '', note: p.note || '' };
+      S.pdraft = { editId: p.id, date: p.paid_on, type: p.type_id, sessions: String(p.sessions_count), amount: p.amount ? String(p.amount) : '', note: p.note || '', touched: {} };
       go('addpay');
     },
-    paydelyes: () => { const eid = S.pdraft.editId; payments = payments.filter((x) => x.id !== eid); persistPayment(() => deletePayment(eid)); toast('Оплату видалено'); go('payments'); },
-    paysave: () => {
+    paydelyes: async () => {
+      if (S.paySaving) return;
+      const eid = S.pdraft.editId;
+      S.paySaving = true; S.payError = null; render();
+      const err = await payRequest(() => deletePayment(eid));
+      S.paySaving = false;
+      if (err) { S.payError = err; render(); return; }
+      payments = payments.filter((x) => x.id !== eid); toast('Оплату видалено'); go('payments');
+    },
+    // Екран успіху показуємо лише після того, як база підтвердила збереження.
+    paysave: async () => {
       const d = S.pdraft;
-      const rec = { id: d.editId || uid(), paid_on: d.date, type_id: d.type, sessions_count: +d.sessions, amount: d.amount === '' ? null : +d.amount, note: (d.note || '').trim() || null };
-      if (d.editId) {
-        const old = payFinder(d.editId); Object.assign(old, rec);
-        persistPayment(() => savePayment(old)); toast('Оплату збережено'); go('paydetail', { id: d.editId });
-      } else {
-        const full = { ...rec, activated_on: null }; payments.push(full);
-        persistPayment(() => savePayment(full)); go('paysuccess', { id: full.id });
-      }
+      if (S.paySaving || !payOk()) return;
+      const old = d.editId ? payFinder(d.editId) : null;
+      // Після активації змінюється лише нотатка: решту беремо з наявної оплати.
+      const rec = old?.activated_on
+        ? { ...old, note: (d.note || '').trim() || null }
+        : { id: d.editId || uid(), paid_on: d.date, type_id: d.type, sessions_count: +d.sessions, amount: String(d.amount).trim() === '' ? null : +d.amount, note: (d.note || '').trim() || null, activated_on: old?.activated_on ?? null };
+      S.paySaving = true; S.payError = null; render();
+      const err = await payRequest(() => savePayment(rec));
+      S.paySaving = false;
+      if (err) { if (S.route.name === 'addpay') { S.payError = err; render(); } return; }
+      if (old) Object.assign(old, rec); else payments.push(rec);
+      if (S.route.name !== 'addpay') return;
+      if (old) { toast('Оплату збережено'); go('paydetail', { id: rec.id }); } else go('paysuccess', { id: rec.id });
     },
     profile: () => { S.menu = false; render(); toast('Профіль: буде на наступному етапі'); },
     logout: async () => { S.menu = false; if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; payments = []; showLogin(); },
@@ -475,7 +514,7 @@ function payField(t) {
   const f = t.getAttribute('data-pf');
   if (!f || !S.pdraft) return false;
   S.pdraft[f] = t.value;
-  if (t.tagName === 'SELECT' || f === 'date') render(); else { const b = document.getElementById('paybtn'); if (b) b.disabled = !payOk(); }
+  if (t.tagName === 'SELECT' || f === 'date') { S.payError = null; render(); } else syncPay(f);
   return true;
 }
 app.addEventListener('change', (ev) => {
@@ -513,9 +552,19 @@ function persist(w) {
   const copy = JSON.parse(JSON.stringify(w));
   queue = queue.then(() => saveActivity(copy)).catch(onSaveError);
 }
-function persistPayment(fn) {
-  if (!USE_SUPABASE) return;
-  queue = queue.then(fn).catch(onSaveError);
+// Зрозуміле повідомлення замість технічної помилки бази. Наші правила в базі пишуть українською, їх показуємо як є.
+function friendly(err) {
+  const m = String(err?.message ?? '');
+  if (/violates|constraint|policy|row-level|duplicate|syntax|permission|JWT/i.test(m)) return 'Не вдалося зберегти. Перевір дані й спробуй ще раз.';
+  if (/[а-щьюяіїєґ]/i.test(m)) return m;
+  if (/fetch|network|load failed/i.test(m)) return 'Немає зв\'язку із сервером. Перевір інтернет і спробуй ще раз.';
+  return 'Не вдалося зберегти. Спробуй ще раз.';
+}
+// Виконує запит до бази після попередніх збережень. Повертає null при успіху або текст помилки.
+async function payRequest(fn) {
+  if (!USE_SUPABASE) { await fn(); return null; }
+  await queue;
+  try { await fn(); return null; } catch (err) { console.error(err); return friendly(err); }
 }
 function remove(id) {
   if (!USE_SUPABASE) return;
@@ -523,7 +572,7 @@ function remove(id) {
 }
 async function onSaveError(err) {
   console.error(err);
-  toast('Не вдалося зберегти: ' + err.message);
+  toast(friendly(err));
   try {
     data = (await getActivities(undefined, catalog)).map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
     payments = await getPayments();

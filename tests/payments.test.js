@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizePayments, activePack } from '../lib/payments.js';
+import { summarizePayments, activePack, validatePaymentFields } from '../lib/payments.js';
 
 const acts = ['2026-12-10', '2026-12-21', '2026-12-28', '2027-01-04'].map((date) => ({ date, type_id: 'yoga' }))
   .concat([{ date: '2026-12-22', type_id: 'stretching' }]);
@@ -43,4 +43,27 @@ test('групування за групою типів: два типи одн�
   const s = summarizePayments([{ id: 'p', type_id: 'yoga_a', sessions_count: 8, paid_on: '2026-12-20', activated_on: '2026-12-20' }], a, groupOf);
   assert.equal(s[0].used, 2);
   assert.equal(activePack(s, 'yoga').payment.id, 'p');
+});
+
+test('межі кількості занять: 0, 1, 1000, 1001, порожньо, дріб, текст', () => {
+  const bad = (sessions) => 'sessions' in validatePaymentFields({ sessions, amount: '' });
+  assert.equal(bad('0'), true);
+  assert.equal(bad('1'), false);
+  assert.equal(bad('1000'), false);
+  assert.equal(bad('1001'), true);
+  assert.equal(bad(''), true);
+  assert.equal(bad('8.5'), true);
+  assert.equal(bad('-3'), true);
+  assert.equal(bad('abc'), true);
+});
+
+test('межі суми: порожня можна, 0, 1, 1000000, 1000001, дріб', () => {
+  const bad = (amount) => 'amount' in validatePaymentFields({ sessions: '8', amount });
+  assert.equal(bad(''), false);
+  assert.equal(bad('0'), true);
+  assert.equal(bad('1'), false);
+  assert.equal(bad('1000000'), false);
+  assert.equal(bad('1000001'), true);
+  assert.equal(bad('99.5'), true);
+  assert.equal(bad('-1'), true);
 });
