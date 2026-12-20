@@ -8,6 +8,10 @@
     "validate": "node scripts/validate.js",
     "test": "node --test",
     "build:seed": "node scripts/build-seed.js",
-    "test:sql": "bash scripts/test-sql.sh"
+    "test:sql": "bash scripts/test-sql.sh",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
   }
 }
