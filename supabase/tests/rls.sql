@@ -48,6 +48,19 @@ begin
  perform pg_temp.expect_fail($q$select public.save_activity('{"date":"2020-01-01","type_id":"sauna","distance_m":10}')$q$,'');
 end $$;
 
+-- оплати A
+do $$ begin
+ insert into public.payments(user_id,type_id,paid_on,sessions_count,amount,note) values (auth.uid(),'yoga','2026-12-20',8,1000,'тест');
+ insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga','2026-12-20',8);
+ update public.payments set activated_on='2026-12-21' where amount=1000;
+ perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga','2026-12-20',0)$q$,'');
+ perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count,amount) values (auth.uid(),'yoga','2026-12-20',8,0)$q$,'');
+ perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga','2026-12-20',null)$q$,'');
+ perform pg_temp.expect_fail($q$update public.payments set activated_on='2026-12-01'$q$,'');
+ perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values ('00000000-0000-0000-0000-00000000000b','yoga','2026-12-20',8)$q$,'');
+ assert (select count(*) from public.payments)=2,'2 оплати';
+end $$;
+
 -- користувач B не бачить і не змінює чуже
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',false);
 do $$
@@ -55,6 +68,7 @@ declare idA uuid;
 begin
  assert (select count(*) from public.activities)=0,'B не бачить активності A';
  assert (select count(*) from public.sets)=0,'B не бачить підходи A';
+ assert (select count(*) from public.payments)=0,'B не бачить оплати A';
  assert (select count(*) from public.profiles)=1,'B бачить лише свій профіль';
  assert (select count(*) from public.exercises)>0,'каталог видно';
  perform pg_temp.expect_fail($q$insert into public.exercises(id,name_uk,muscle_group) values('x','x','груди')$q$,'');
