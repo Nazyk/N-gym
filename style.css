@@ -11,6 +11,10 @@ button,select,input,textarea{font:inherit;color:inherit}
 .menu{position:absolute;right:0;top:58px;z-index:5;width:240px;background:#171c20;border:1px solid #2a3036;border-radius:18px;padding:6px 16px}
 .menu .nm{padding:12px 0}.menu .row{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid #20272c;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
 .menu .out{color:#e08a8a}
+.menu{width:280px}.menu .nm .m{margin-top:2px;word-break:break-all}
+.opt3{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #20272c}
+.seg2{display:flex;gap:3px;background:#0e1215;border-radius:12px;padding:3px}
+.seg2 button{min-width:44px;height:34px;padding:0 10px;border:0;border-radius:10px;background:none;color:#8d989f;font-size:13px;font-weight:600;cursor:pointer;display:grid;place-items:center}.seg2 button.on{background:#2a3036;color:#fff}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
 .tabs button{flex:1;padding:9px 0;border-radius:12px;font-size:13px;color:#8d989f;background:#171c20;border:0;cursor:pointer}
 .tabs .on{background:#2a3036;color:#fff;font-weight:600}

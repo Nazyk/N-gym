@@ -16,6 +16,8 @@ const WD = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const WD_MON = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const PERIODS = [['week', 'Тиждень'], ['month', 'Місяць'], ['quarter', '3 міс'], ['year', 'Рік']];
 const ICON_EDIT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
+const ICON_SUN = '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const ICON_MOON = '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
 const SAVE_NOTE = USE_SUPABASE ? '' : 'Поки без бази: зміни зберігаються лише на цій сторінці і зникнуть після оновлення.';
 const noteHtml = () => (SAVE_NOTE ? `<div class="note">${SAVE_NOTE}</div>` : '');
 const SAVED = USE_SUPABASE ? 'Збережено' : 'Збережено на цій сторінці';
@@ -84,8 +86,9 @@ function summary(w) {
 function header(tab) {
   const tabs = [['home', 'Головна'], ['history', 'Історія'], ['payments', 'Оплати']];
   return `<div class="top"><h1>N-Gym</h1><button class="av${S.menu ? ' open' : ''}" data-act="menu" aria-label="Акаунт">${esc((S.profile?.display_name || 'Н').slice(0, 1))}</button>${
-    S.menu ? `<div class="menu"><div class="nm"><b>${esc(S.profile?.display_name || '')}</b></div>
-      <button class="row" data-act="profile">Профіль<span class="m">›</span></button>
+    S.menu ? `<div class="menu"><div class="nm"><b>${esc(S.profile?.display_name || '')}</b>${S.email ? `<div class="m">${esc(S.email)}</div>` : ''}</div>
+      <div class="opt3"><span class="m">Мова</span><div class="seg2" role="group" aria-label="Мова"><button class="on" data-act="lang" data-v="uk" aria-label="Українська" aria-pressed="true">UK</button><button data-act="lang" data-v="en" aria-label="English" aria-pressed="false">EN</button></div></div>
+      <div class="opt3"><span class="m">Тема</span><div class="seg2" role="group" aria-label="Тема"><button data-act="theme" data-v="light" aria-label="Світла тема" aria-pressed="false">${ICON_SUN}</button><button class="on" data-act="theme" data-v="dark" aria-label="Темна тема" aria-pressed="true">${ICON_MOON}</button></div></div>
       <button class="row out" data-act="logout">Вийти</button></div>` : ''}</div>
     <div class="tabs">${tabs.map((t) => `<button class="${t[0] === tab ? 'on' : ''}" data-act="tab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>`;
 }
@@ -505,7 +508,8 @@ app.addEventListener('click', (ev) => {
       if (S.route.name !== 'addpay') return;
       if (old) { toast('Оплату збережено'); go('paydetail', { id: rec.id }); } else go('paysuccess', { id: rec.id });
     },
-    profile: () => { S.menu = false; render(); toast('Профіль: буде на наступному етапі'); },
+    lang: () => toast(v === 'en' ? 'English буде пізніше' : 'Мова: українська'),
+    theme: () => toast(v === 'light' ? 'Світла тема буде пізніше' : 'Тема: темна'),
     logout: async () => { S.menu = false; if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; payments = []; showLogin(); },
   };
   if (actions[a]) actions[a]();
@@ -625,7 +629,8 @@ app.addEventListener('submit', async (ev) => {
   if (!EMAIL_RE.test(email)) { loginState(); return; }
   const btn = document.getElementById('lbtn'); btn.disabled = true; btn.textContent = 'Входжу…';
   try {
-    await signIn(email, document.getElementById('pw').value);
+    const user = await signIn(email, document.getElementById('pw').value);
+    S.email = user?.email || '';
     app.innerHTML = '<p style="padding:24px;color:#8d989f">Завантаження…</p>';
     await loadAll();
   } catch (err) {
@@ -655,7 +660,9 @@ async function loadAll() {
 }
 async function start() {
   try {
-    if (!(await getSession())) { showLogin(); return; }
+    const sess = await getSession();
+    if (!sess) { showLogin(); return; }
+    S.email = sess.email || '';
     await loadAll();
   } catch (err) {
     console.error(err);
