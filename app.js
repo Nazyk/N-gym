@@ -23,7 +23,7 @@ const noteHtml = () => (SAVE_NOTE ? `<div class="note">${SAVE_NOTE}</div>` : '')
 // Доступність: допоміжні шматки розмітки
 const sr = (t) => `<span class="sr">${t}</span>`; // текст лише для екранного диктора
 const REQ = '<span class="req" aria-hidden="true">*</span>';
-const errInner = (msg) => (msg ? `<span aria-hidden="true">⚠ </span>${sr('Помилка: ')}${esc(msg)}` : '');
+const errInner = (msg) => (msg ? `${sr('Помилка: ')}${esc(msg)}` : '');
 const errHtml = (id, msg) => (msg ? `<div class="errm" id="${id}">${errInner(msg)}</div>` : '');
 const invAttr = (id, msg) => (msg ? ` aria-invalid="true" aria-describedby="${id}"` : '');
 const fld = (id, label, o = {}) => `<label class="lb" for="${id}"${o.style ? ` style="${o.style}"` : ''}>${label}${o.req ? ` ${REQ}` : ''}${o.hint ? ` <span class="m">${o.hint}</span>` : ''}</label>`;
@@ -291,7 +291,7 @@ function viewPayDetail() {
   }
   return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><h1 data-h tabindex="-1">Оплата</h1><button class="r ic" data-act="payedit" aria-label="Редагувати">${ICON_EDIT}</button></div><div class="tile dtl">${rows}</div>${payErrBox()}${tail}`;
 }
-const payErrBox = () => (S.payError ? `<div class="errbox" id="payerr" role="alert"><span aria-hidden="true">⚠ </span>${sr('Помилка: ')}${esc(S.payError)}</div>` : '');
+const payErrBox = () => (S.payError ? `<div class="errbox" id="payerr" role="alert">${sr('Помилка: ')}${esc(S.payError)}</div>` : '');
 const payLocked = (d) => !!(d.editId && payFinder(d.editId)?.activated_on);
 const payLate = (d) => !!(d.editId && payFinder(d.editId)?.activated_on && d.date > payFinder(d.editId).activated_on);
 function payOk() {
@@ -336,7 +336,7 @@ function viewAddPay() {
       catalog.activity_types.filter((t) => t.is_active || t.id === d.type).map((t) => `<option value="${t.id}"${d.type === t.id ? ' selected' : ''}>${esc(t.name_uk)}</option>`).join('')}</select>
     ${fld('pf-sessions', `Кількість занять${lkTxt}`, { req: 1 })}<input class="inp${sErr ? ' err' : ''}" id="pf-sessions" type="number" inputmode="numeric" min="${LIMITS.paySessionsMin}" max="${LIMITS.paySessionsMax}" step="1" data-pf="sessions" value="${esc(d.sessions)}" placeholder="наприклад 8" aria-required="true" aria-describedby="err-sessions"${sErr ? ' aria-invalid="true"' : ''}${dis}><div class="errm" id="err-sessions" aria-live="polite"${sErr ? '' : ' hidden'}>${errInner(sErr)}</div>
     ${fld('pf-amount', `Сума, ₴${lkTxt}`, { hint: '(необов\'язково)' })}<input class="inp${aErr ? ' err' : ''}" id="pf-amount" type="number" inputmode="numeric" min="${LIMITS.payAmountMin}" max="${LIMITS.payAmountMax}" step="1" data-pf="amount" value="${esc(d.amount)}" placeholder="наприклад 1600" aria-describedby="err-amount"${aErr ? ' aria-invalid="true"' : ''}${dis}><div class="errm" id="err-amount" aria-live="polite"${aErr ? '' : ' hidden'}>${errInner(aErr)}</div>
-    ${fld('pf-note', 'Нотатка', { hint: '(необов\'язково)' })}<textarea class="inp" id="pf-note" maxlength="${LIMITS.commentMax}" rows="3" data-pf="note" placeholder="Наприклад: оплатила Уляна готівкою"${S.paySaving ? ' disabled' : ''}>${esc(d.note || '')}</textarea>${payErrBox()}${
+    ${fld('pf-note', 'Нотатка', { hint: '(необов\'язково)' })}<textarea class="inp" id="pf-note" maxlength="${LIMITS.commentMax}" rows="3" data-pf="note" placeholder="Наприклад: оплата готівкою"${S.paySaving ? ' disabled' : ''}>${esc(d.note || '')}</textarea>${payErrBox()}${
     d.editId ? (S.confirmDel
       ? confirmBox('Ви впевнені, що хочете видалити оплату? Цю дію не можна скасувати.', 'delno', 'paydelyes', S.paySaving ? 'Видаляємо…' : 'Так, видалити', S.paySaving)
       : '<button class="delbtn" data-act="del">Видалити оплату</button>') : ''}
@@ -684,10 +684,10 @@ function showLogin(msg = '') {
     <h1>N-Gym</h1><div class="sub">Журнал тренувань</div>
     <label class="lb" for="em" style="margin-top:0">Пошта</label>
     <input class="inp" id="em" type="email" name="email" autocomplete="username" inputmode="email" placeholder="name@email.com" aria-required="true" aria-describedby="emerr">
-    <div class="errm" id="emerr" aria-live="polite" hidden><span aria-hidden="true">⚠ </span><span class="sr">Помилка: </span>Невірний формат пошти: потрібна @ і крапка в домені</div>
+    <div class="errm" id="emerr" aria-live="polite" hidden><span class="sr">Помилка: </span>Невірний формат пошти: потрібна @ і крапка в домені</div>
     <label class="lb" for="pw">Пароль</label>
     <div class="pwwrap"><input class="inp${msg ? ' err' : ''}" id="pw" type="password" name="password" autocomplete="current-password" placeholder="••••••••" aria-required="true" aria-describedby="lerr"${msg ? ' aria-invalid="true"' : ''}><button type="button" class="show" id="showpw" aria-controls="pw">Показати</button></div>
-    <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `<span aria-hidden="true">⚠ </span>${sr('Помилка: ')}${esc(msg)}` : ''}</div>
+    <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `${sr('Помилка: ')}${esc(msg)}` : ''}</div>
     <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button></form>`;
 }
 function loginState() {
