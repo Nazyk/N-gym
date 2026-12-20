@@ -23,7 +23,6 @@ const noteHtml = () => (SAVE_NOTE ? `<div class="note">${SAVE_NOTE}</div>` : '')
 // Доступність: допоміжні шматки розмітки
 const sr = (t) => `<span class="sr">${t}</span>`; // текст лише для екранного диктора
 const REQ = '<span class="req" aria-hidden="true">*</span>';
-const REQNOTE = '<p class="m reqnote">* — обов\'язкове поле</p>';
 const errInner = (msg) => (msg ? `<span aria-hidden="true">⚠ </span>${sr('Помилка: ')}${esc(msg)}` : '');
 const errHtml = (id, msg) => (msg ? `<div class="errm" id="${id}">${errInner(msg)}</div>` : '');
 const invAttr = (id, msg) => (msg ? ` aria-invalid="true" aria-describedby="${id}"` : '');
@@ -202,7 +201,7 @@ function reasonAdd() {
 function viewAdd() {
   const d = S.draft; const ty = d.type ? typeOf(d.type) : null; const e = d.errors;
   const activeTypes = catalog.activity_types.filter((t) => t.is_active || t.id === d.type);
-  let html = `<div class="hd"><button data-act="cancel" aria-label="Назад">←</button><h1 data-h tabindex="-1">${d.editId ? 'Редагувати тренування' : 'Додати тренування'}</h1><span></span></div>${REQNOTE}`;
+  let html = `<div class="hd"><button data-act="cancel" aria-label="Назад">←</button><h1 data-h tabindex="-1">${d.editId ? 'Редагувати тренування' : 'Додати тренування'}</h1><span></span></div>`;
   html += `${fld('f-date', 'Дата', { req: 1, style: 'margin-top:6px' })}<input class="inp${e.date ? ' err' : ''}" id="f-date" type="date" data-f="date" value="${d.date}" max="${TODAY}" aria-required="true"${invAttr('err-f-date', e.date)}>${errHtml('err-f-date', e.date)}`;
   html += `${fld('f-type', 'Тип тренування', { req: 1 })}<select class="sel${e.type ? ' err' : ''}" id="f-type" data-f="type" data-rerender="1" aria-required="true"${invAttr('err-f-type', e.type)}><option value="">Оберіть тип</option>${
     activeTypes.map((t) => `<option value="${t.id}"${d.type === t.id ? ' selected' : ''}>${esc(t.name_uk)}</option>`).join('')}</select>${errHtml('err-f-type', e.type)}`;
@@ -330,7 +329,7 @@ function viewAddPay() {
   const lkTxt = lk ? ' <span class="m">(зафіксовано після активації)</span>' : '';
   const sErr = payFieldErr('sessions'); const aErr = payFieldErr('amount');
   const late = payLate(d);
-  return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><h1 data-h tabindex="-1">${d.editId ? 'Редагувати оплату' : 'Додати оплату'}</h1><span></span></div>${REQNOTE}
+  return `<div class="hd"><button data-act="paycancel" aria-label="Назад">←</button><h1 data-h tabindex="-1">${d.editId ? 'Редагувати оплату' : 'Додати оплату'}</h1><span></span></div>
     ${lk ? '<div class="note" style="margin:0 0 6px;text-align:left">Оплату активовано: змінити тепер можна лише нотатку.</div>' : ''}
     ${fld('pf-date', `Дата оплати${lkTxt}`, { req: 1, style: 'margin-top:6px' })}<input class="inp${late ? ' err' : ''}" id="pf-date" type="date" data-pf="date" value="${d.date}" max="${TODAY}" aria-required="true"${invAttr('err-pf-date', late)}${dis}>${late ? errHtml('err-pf-date', 'Дата оплати не може бути пізніше за активацію') : ''}
     ${fld('pf-type', `Тип${lkTxt}`, { req: 1 })}<select class="sel" id="pf-type" data-pf="type" aria-required="true"${dis}><option value="">Оберіть тип</option>${
@@ -384,7 +383,7 @@ function reasonEx() {
 }
 function viewExForm() {
   const f = S.exf;
-  let html = `<div class="hd"><button data-act="exback" aria-label="Назад">←</button><h1 data-h tabindex="-1">${f.index != null ? 'Вправа' : 'Додати вправу'}</h1><span></span></div>${REQNOTE}`;
+  let html = `<div class="hd"><button data-act="exback" aria-label="Назад">←</button><h1 data-h tabindex="-1">${f.index != null ? 'Вправа' : 'Додати вправу'}</h1><span></span></div>`;
   html += `${fld('ef-name', 'Вправа', { req: 1, style: 'margin-top:6px' })}<select class="sel${f.err.name ? ' err' : ''}" id="ef-name" data-ef="name" aria-required="true"${invAttr('err-ef-name', f.err.name)}><option value="">Оберіть вправу</option>${
     catalog.exercises.filter((x) => x.is_active || x.id === f.name).map((x) => `<option value="${x.id}"${f.name === x.id ? ' selected' : ''}>${esc(x.name_uk)}</option>`).join('')}</select>${errHtml('err-ef-name', f.err.name)}`;
   if (f.name) {
