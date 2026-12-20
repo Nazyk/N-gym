@@ -69,7 +69,7 @@ npm test           # тести перевірки даних і підраху�
 | Тренування (тестові) | `data/activities.json` |
 | Джерело даних для сторінки | `lib/data.js` вибирає: база (`lib/data-supabase.js`) або демо на JSON (`lib/data-json.js`); `lib/enrich.js` підставляє українські назви |
 | Підключення до Supabase | `config.js` (лише адреса й publishable-ключ), `vendor/supabase.js` (бібліотека, зібрана заздалегідь) |
-| База даних | `supabase/schema.sql` (таблиці, правила доступу, `save_activity`), `supabase/seed.sql` (довідники), `supabase/tests/` |
+| База даних | `supabase/schema.sql` (таблиці, у т.ч. оплати, правила доступу, `save_activity`), `supabase/seed.sql` (довідники), `supabase/tests/` |
 | Підрахунки | `lib/stats.js` |
 | Перевірка даних | `lib/validate.js`, `scripts/validate.js` |
 | Списки й межі | `lib/constants.js` |

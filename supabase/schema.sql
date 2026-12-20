@@ -285,6 +285,34 @@ create trigger sets_updated_at
   for each row execute function public.set_updated_at();
 
 -- ============================================================
+-- 8. payments: оплати пакетів занять (йога, стретчинг тощо)
+-- ============================================================
+-- Пакет за кількістю занять, без терміну. Поки activated_on порожнє, цикл не почався.
+-- Активна оплата = та, де activated_on найпізніша для користувача й типу; попередні закриті
+-- (залишок згоряє). Заняття списуються з дати активації. Валюта не зберігається (гривні).
+
+create table if not exists public.payments (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null references public.profiles (id) on delete cascade,
+  type_id        text not null references public.activity_types (id),
+  paid_on        date not null,
+  sessions_count integer not null check (sessions_count > 0),
+  amount         integer check (amount > 0),
+  note           varchar(255),
+  activated_on   date,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  check (activated_on is null or activated_on >= paid_on)
+);
+
+create index if not exists payments_user_type_idx on public.payments (user_id, type_id, activated_on desc);
+
+drop trigger if exists payments_updated_at on public.payments;
+create trigger payments_updated_at
+  before update on public.payments
+  for each row execute function public.set_updated_at();
+
+-- ============================================================
 -- Правила доступу (Row Level Security)
 -- ============================================================
 
@@ -295,6 +323,7 @@ alter table public.cardio_kinds       enable row level security;
 alter table public.activities         enable row level security;
 alter table public.activity_exercises enable row level security;
 alter table public.sets               enable row level security;
+alter table public.payments           enable row level security;
 
 -- Профіль: бачить і змінює лише свій (адмін може бачити всі).
 drop policy if exists profiles_select on public.profiles;
@@ -359,13 +388,20 @@ create policy sets_own on public.sets
     where ae.id = activity_exercise_id and a.user_id = auth.uid()
   ));
 
+-- Оплати: кожен бачить і змінює лише свої.
+drop policy if exists payments_own on public.payments;
+create policy payments_own on public.payments
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
 -- Права на таблиці: тільки для тих, хто увійшов. Анонімний доступ закритий повністю.
 revoke all on all tables in schema public from anon;
 grant usage on schema public to authenticated;
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on
   public.activity_types, public.exercises, public.cardio_kinds,
-  public.activities, public.activity_exercises, public.sets
+  public.activities, public.activity_exercises, public.sets, public.payments
   to authenticated;
 
 -- ============================================================
