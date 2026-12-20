@@ -31,7 +31,8 @@ test('3. Додати силове тренування з вправою', asyn
   await page.getByRole('button', { name: 'Зберегти вправу' }).click();
   await expect(page.locator('#toast')).toContainText('Збережено');
   await expect(page.locator('.card')).toHaveCount(1);
-  // Тренування видно в історії
+  // Тренування видно в історії (спочатку назад з екрана тренування)
+  await page.getByRole('button', { name: 'Назад' }).click();
   await openTab(page, 'Історія');
   await expect(page.locator('.rw', { hasText: 'Full body: груди' }).first()).toContainText('1 вправ');
 });
