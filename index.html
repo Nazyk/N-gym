@@ -13,8 +13,10 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app"><p style="padding:24px;color:#8d989f">Завантаження…</p></div>
-  <div id="toast" role="status"></div>
+  <a class="skip" href="#app">Перейти до вмісту</a>
+  <main id="app" tabindex="-1"><p role="status" style="padding:24px;color:#8d989f">Завантаження…</p></main>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>
