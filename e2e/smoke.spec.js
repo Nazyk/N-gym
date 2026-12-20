@@ -74,3 +74,13 @@ test('6. Вихід з акаунта повертає на екран вход�
   await page.getByRole('button', { name: 'Вийти' }).click();
   await expect(page.locator('#login')).toBeVisible();
 });
+
+test('7. Захисні заголовки і CSP не блокують сайт', async ({ page }) => {
+  const violations = [];
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+  const res = await page.goto('/');
+  expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(res.headers()['x-frame-options']).toBe('DENY');
+  await loginOk(page);
+  expect(violations).toEqual([]);
+});
