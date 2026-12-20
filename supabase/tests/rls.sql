@@ -50,15 +50,39 @@ end $$;
 
 -- оплати A
 do $$ begin
- insert into public.payments(user_id,type_id,paid_on,sessions_count,amount,note) values (auth.uid(),'yoga','2026-12-20',8,1000,'тест');
- insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga','2026-12-20',8);
- update public.payments set activated_on='2026-12-21' where amount=1000;
+ insert into public.payments(user_id,type_id,paid_on,sessions_count,amount,note) values (auth.uid(),'yoga',current_date,8,1000,'тест');
+ insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga',current_date,8);
+ update public.payments set activated_on=current_date where amount=1000;
  perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga','2026-12-20',0)$q$,'');
  perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count,amount) values (auth.uid(),'yoga','2026-12-20',8,0)$q$,'');
  perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga','2026-12-20',null)$q$,'');
  perform pg_temp.expect_fail($q$update public.payments set activated_on='2026-12-01'$q$,'');
  perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values ('00000000-0000-0000-0000-00000000000b','yoga','2026-12-20',8)$q$,'');
  assert (select count(*) from public.payments)=2,'2 оплати';
+ -- майбутня дата оплати, повторна активація, оплата пізніше активації
+ perform pg_temp.expect_fail($q$insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'yoga',current_date+1,8)$q$,'майбутньому');
+ perform pg_temp.expect_fail($q$update public.payments set activated_on=null where amount=1000$q$,'вже активовано');
+ perform pg_temp.expect_fail($q$update public.payments set paid_on='2026-12-25' where amount=1000$q$,'');
+end $$;
+
+-- ліміт занять: пакет з 2 занять для стретчингу
+do $$
+declare pid uuid;
+begin
+ insert into public.payments(user_id,type_id,paid_on,sessions_count) values (auth.uid(),'stretching',current_date,2) returning id into pid;
+ -- заняття до активації не рахуються і не блокуються
+ perform public.save_activity('{"date":"2026-01-01","type_id":"stretching","duration_min":45}');
+ update public.payments set activated_on=current_date where id=pid;
+ perform public.save_activity(jsonb_build_object('date',current_date,'type_id','stretching','duration_min',45));
+ perform public.save_activity(jsonb_build_object('date',current_date,'type_id','stretching','duration_min',45));
+ -- третє понад пакет
+ perform pg_temp.expect_fail($q$select public.save_activity(jsonb_build_object('date',current_date,'type_id','stretching','duration_min',45))$q$,'Оплачені заняття закінчились');
+ -- заняття до дати активації все ще можна
+ perform public.save_activity('{"date":"2026-01-02","type_id":"stretching","duration_min":45}');
+ -- редагування наявного заняття (upsert) не блокується
+ perform public.save_activity(jsonb_build_object('id',(select id from public.activities where date=current_date and type_id='stretching' limit 1),'date',current_date,'type_id','stretching','duration_min',50));
+ -- інші групи не зачеплені
+ perform public.save_activity(jsonb_build_object('date',current_date,'type_id','sauna'));
 end $$;
 
 -- користувач B не бачить і не змінює чуже
@@ -77,7 +101,7 @@ begin
  perform pg_temp.expect_fail($q$select public.save_activity(jsonb_build_object('id',current_setting('t.aid')::uuid,'date',current_date,'type_id','sauna'))$q$,'') ;
 end $$;
 reset role;
-do $$ begin assert (select count(*) from public.activities)=3,'дані A цілі'; end $$;
+do $$ begin assert (select count(*) from public.activities)=8,'дані A цілі'; end $$;
 
 -- анонім нічого не бачить
 set role anon;
