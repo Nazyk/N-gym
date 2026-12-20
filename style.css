@@ -114,7 +114,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 label.lb{display:block}
 h2.m,h2.lb{margin:0;font-weight:400}h2.lb{margin:16px 0 8px}
 .mh h2{margin:0;font-size:inherit;font-weight:600}
-.reqnote{margin:0}
+.reqnote{margin:0 0 10px;font-size:12px}
 html{scroll-padding-bottom:110px}
 #app:focus,[tabindex="-1"]:focus{outline:0}
 :focus-visible{outline:2px solid #8fc1c8;outline-offset:2px}

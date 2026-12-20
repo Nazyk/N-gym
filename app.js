@@ -107,7 +107,7 @@ function header(tab) {
   const tabs = [['home', 'Головна'], ['history', 'Історія'], ['payments', 'Оплати']];
   return `<div class="top"><h1>N-Gym</h1><button class="av${S.menu ? ' open' : ''}" data-act="menu" aria-label="Меню акаунта" aria-expanded="${S.menu}" aria-controls="acc-menu">${esc((S.profile?.display_name || 'Н').slice(0, 1))}</button>${
     S.menu ? `<div class="menu" id="acc-menu"><div class="nm"><b>${esc(S.profile?.display_name || '')}</b>${S.email ? `<div class="m">${esc(S.email)}</div>` : ''}</div>
-      <div class="opt3"><span class="m">Мова</span><div class="seg2" role="group" aria-label="Мова"><button class="on" data-act="lang" data-v="uk" aria-label="Українська" aria-pressed="true">UK</button><button data-act="lang" data-v="en" aria-label="English" aria-pressed="false">EN</button></div></div>
+      <div class="opt3"><span class="m">Мова</span><div class="seg2" role="group" aria-label="Мова"><button class="on" data-act="lang" data-v="uk" aria-label="UK, українська" aria-pressed="true">UK</button><button data-act="lang" data-v="en" aria-label="EN, English" aria-pressed="false">EN</button></div></div>
       <div class="opt3"><span class="m">Тема</span><div class="seg2" role="group" aria-label="Тема"><button data-act="theme" data-v="light" aria-label="Світла тема" aria-pressed="false">${ICON_SUN}</button><button class="on" data-act="theme" data-v="dark" aria-label="Темна тема" aria-pressed="true">${ICON_MOON}</button></div></div>
       <button class="row out" data-act="logout">Вийти</button></div>` : ''}</div>
     <nav class="tabs" aria-label="Розділи">${tabs.map((t) => `<button class="${t[0] === tab ? 'on' : ''}" data-act="tab" data-v="${t[0]}"${t[0] === tab ? ' aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav>
