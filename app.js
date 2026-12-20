@@ -415,26 +415,58 @@ async function onSaveError(err) {
 }
 
 // ---------- вхід ----------
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const LOGO = '<svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 14v20M33.5 14v20M8 19v10M40 19v10M14.5 24h19"/><path d="M8 24H5M40 24h3"/></svg>';
 function showLogin(msg = '') {
-  app.innerHTML = `<form id="login" style="padding:24px;max-width:420px;margin:0 auto" autocomplete="on">
-    <h1 style="margin:40px 0 24px">N-Gym</h1>
-    <label class="lb" for="em">Пошта</label>
-    <input class="inp" id="em" type="email" name="email" autocomplete="username" required>
-    <label class="lb" for="pw" style="margin-top:12px">Пароль</label>
-    <input class="inp" id="pw" type="password" name="password" autocomplete="current-password" required>
-    <div class="errm" id="lerr">${esc(msg)}</div>
-    <button class="cta" type="submit" id="lbtn">Увійти</button></form>`;
+  app.innerHTML = `<form id="login" class="login" autocomplete="on" novalidate>
+    <div class="logo">${LOGO}</div>
+    <h1>N-Gym</h1><div class="sub">Журнал тренувань</div>
+    <label class="lb" for="em" style="margin-top:0">Пошта</label>
+    <input class="inp" id="em" type="email" name="email" autocomplete="username" inputmode="email" placeholder="name@email.com">
+    <div class="errm" id="emerr" hidden>Невірний формат пошти: потрібна @ і крапка в домені</div>
+    <label class="lb" for="pw">Пароль</label>
+    <div class="pwwrap"><input class="inp" id="pw" type="password" name="password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="show" id="showpw">Показати</button></div>
+    <div class="errbox" id="lerr" ${msg ? '' : 'hidden'}>${esc(msg)}</div>
+    <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button></form>`;
 }
+function loginState() {
+  const em = document.getElementById('em'); const pw = document.getElementById('pw');
+  if (!em || !pw) return;
+  const v = em.value.trim();
+  const bad = v !== '' && !EMAIL_RE.test(v);
+  em.classList.toggle('err', bad);
+  document.getElementById('emerr').hidden = !bad;
+  document.getElementById('lbtn').disabled = !(v && !bad && pw.value);
+}
+app.addEventListener('input', (ev) => {
+  if (ev.target.id === 'em' || ev.target.id === 'pw') {
+    const e = document.getElementById('lerr'); if (e) e.hidden = true;
+    document.getElementById('pw').classList.remove('err');
+    loginState();
+  }
+});
+app.addEventListener('click', (ev) => {
+  if (ev.target.id !== 'showpw') return;
+  const pw = document.getElementById('pw'); const show = pw.type === 'password';
+  pw.type = show ? 'text' : 'password'; ev.target.textContent = show ? 'Сховати' : 'Показати';
+});
 app.addEventListener('submit', async (ev) => {
   if (ev.target.id !== 'login') return;
   ev.preventDefault();
+  const email = document.getElementById('em').value.trim();
+  if (!EMAIL_RE.test(email)) { loginState(); return; }
   const btn = document.getElementById('lbtn'); btn.disabled = true; btn.textContent = 'Входжу…';
   try {
-    await signIn(document.getElementById('em').value.trim(), document.getElementById('pw').value);
+    await signIn(email, document.getElementById('pw').value);
     app.innerHTML = '<p style="padding:24px;color:#8d989f">Завантаження…</p>';
     await loadAll();
   } catch (err) {
-    showLogin(err.message);
+    const pwVal = document.getElementById('pw').value;
+    showLogin(/invalid|credentials|password|Невірна/i.test(err.message) ? 'Невірна пошта або пароль. Спробуй ще раз.' : err.message);
+    document.getElementById('pw').classList.add('err');
+    document.getElementById('em').value = email;
+    document.getElementById('pw').value = pwVal;
+    loginState();
   }
 });
 
