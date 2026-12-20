@@ -1,6 +1,6 @@
 // Мінімальний сервісний воркер: застосунок відкривається навіть без мережі.
 // Дані — спершу з мережі (щоб бачити свіже), а якщо мережі немає — з кешу.
-const CACHE = 'n-gym-v3';
+const CACHE = 'n-gym-v4';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'lib/constants.js', 'lib/dates.js', 'lib/data.js', 'lib/data-json.js', 'lib/data-supabase.js', 'lib/enrich.js', 'config.js', 'vendor/supabase.js', 'lib/stats.js',
