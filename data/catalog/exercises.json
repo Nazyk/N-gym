@@ -58,5 +58,11 @@
     "name_uk": "Жим гантелей стоячи",
     "muscle_group": "плечі",
     "is_active": true
+  },
+  {
+    "id": "chest_press_machine",
+    "name_uk": "Жим лежачи в тренажері",
+    "muscle_group": "груди",
+    "is_active": true
   }
 ]

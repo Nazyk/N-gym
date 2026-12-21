@@ -23,7 +23,8 @@ insert into public.exercises (id, name_uk, muscle_group, is_active) values
   ('barbell_bench_press', 'Жим штанги лежачи', 'груди', true),
   ('dumbbell_bench_press', 'Жим гантелей лежачи', 'груди', true),
   ('barbell_overhead_press', 'Жим штанги стоячи', 'плечі', true),
-  ('dumbbell_overhead_press', 'Жим гантелей стоячи', 'плечі', true)
+  ('dumbbell_overhead_press', 'Жим гантелей стоячи', 'плечі', true),
+  ('chest_press_machine', 'Жим лежачи в тренажері', 'груди', true)
 on conflict (id) do nothing;
 
 insert into public.cardio_kinds (id, name_uk, is_active) values
