@@ -18,6 +18,8 @@ const PERIODS = [['week', 'Тиждень'], ['month', 'Місяць'], ['quarte
 const ICON_EDIT = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
 const ICON_SUN = '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 const ICON_MOON = '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+// Єдиний текст для функцій, яких ще немає (реєстрація, English, світла тема)
+const SOON = 'Ця функція зʼявиться пізніше';
 const SAVE_NOTE = USE_SUPABASE ? '' : 'Поки без бази: зміни зберігаються лише на цій сторінці і зникнуть після оновлення.';
 const noteHtml = () => (SAVE_NOTE ? `<div class="note">${SAVE_NOTE}</div>` : '');
 // Доступність: допоміжні шматки розмітки
@@ -589,8 +591,9 @@ app.addEventListener('click', (ev) => {
       if (S.route.name !== 'addpay') return;
       if (old) { toast('Оплату збережено'); go('paydetail', { id: rec.id }); } else go('paysuccess', { id: rec.id });
     },
-    lang: () => toast(v === 'en' ? 'English буде пізніше' : 'Мова: українська'),
-    theme: () => toast(v === 'light' ? 'Світла тема буде пізніше' : 'Тема: темна'),
+    signup: () => toast(SOON),
+    lang: () => toast(v === 'en' ? SOON : 'Мова: українська'),
+    theme: () => toast(v === 'light' ? SOON : 'Тема: темна'),
     logout: async () => { S.menu = false; if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; payments = []; showLogin(); },
   };
   if (actions[a]) actions[a]();
@@ -688,7 +691,8 @@ function showLogin(msg = '') {
     <label class="lb" for="pw">Пароль</label>
     <div class="pwwrap"><input class="inp${msg ? ' err' : ''}" id="pw" type="password" name="password" autocomplete="current-password" placeholder="••••••••" aria-required="true" aria-describedby="lerr"${msg ? ' aria-invalid="true"' : ''}><button type="button" class="show" id="showpw" aria-controls="pw">Показати</button></div>
     <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `${sr('Помилка: ')}${esc(msg)}` : ''}</div>
-    <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button></form>`;
+    <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button>
+    <button class="cta sec login-btn alt" type="button" data-act="signup">Створити акаунт</button></form>`;
 }
 function loginState() {
   const em = document.getElementById('em'); const pw = document.getElementById('pw');
