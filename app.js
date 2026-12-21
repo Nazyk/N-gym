@@ -364,7 +364,7 @@ function viewWorkout() {
   if (S.editCm) {
     rows += `<div class="dr col"><label class="m" for="cmt">Коментар</label><textarea class="inp" id="cmt" maxlength="${LIMITS.commentMax}" rows="3" placeholder="Коментар до тренування">${esc(w.comment || '')}</textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="mini" data-act="cmcancel">Скасувати</button><button class="mini pri" data-act="cmsave">Зберегти</button></div></div>`;
   } else {
-    rows += `<button class="dr cmb" data-act="cmedit"><span class="m">Коментар</span><span class="${w.comment ? '' : 'addtx'}">${w.comment ? esc(w.comment) : '+ Додати'}</span></button>`;
+    rows += `<button class="dr cmb" data-act="cmedit"><span class="m">Коментар</span><span class="${w.comment ? '' : 'addtx'}">${w.comment ? esc(w.comment) : 'Додати'}</span></button>`;
   }
   html += `<div class="tile dtl">${rows}</div>`;
   if (strength) {
@@ -372,7 +372,7 @@ function viewWorkout() {
     html += w.exercises.length ? w.exercises.map((x, xi) => `<button class="card" data-act="exedit" data-i="${xi}"><b style="font-size:15px">${esc(exName(x.exercise_id))}</b>${
       x.sets.map((s, i) => `<div class="sr"><span>${i + 1} підхід</span><span>${s.weight != null ? `${s.weight} кг × ${s.reps}` : `${s.reps} повт.`}</span></div>`).join('')}</button>`).join('')
       : '<div class="empty">Вправ ще немає</div>';
-    html += '<div style="height:70px"></div><button class="cta" data-act="exnew">+ Додати вправу</button>';
+    html += '<div style="height:70px"></div><button class="cta" data-act="exnew">Додати вправу</button>';
   }
   return html;
 }
@@ -396,7 +396,7 @@ function viewExForm() {
   html += f.sets.map((s, i) => `<div class="setrow"><span class="n" aria-hidden="true">${i + 1}</span><div class="u"><input class="inp" type="number" inputmode="numeric" min="${LIMITS.weightMin}" max="${LIMITS.weightMax}" step="1" placeholder="вага" aria-label="Вага в кілограмах, підхід ${i + 1} (необов'язково)" data-s="${i}" data-k="w" value="${esc(s.w)}"><span aria-hidden="true">кг</span></div>`
     + `<div class="u"><input class="inp${f.err[`r${i}`] ? ' err' : ''}" type="number" inputmode="numeric" min="${LIMITS.repsMin}" max="${LIMITS.repsMax}" step="1" placeholder="повтори" aria-label="Повтори, підхід ${i + 1} (обов'язково)" aria-required="true"${invAttr('err-sets', f.err[`r${i}`])} data-s="${i}" data-k="r" value="${esc(s.r)}"><span aria-hidden="true">повт.</span></div>`
     + `${f.sets.length > 1 ? `<button class="x" data-act="rmset" data-i="${i}" aria-label="Прибрати підхід ${i + 1}">✕</button>` : ''}</div>`).join('');
-  html += `${errHtml('err-sets', f.err.sets)}<button class="add" data-act="addset">+ Додати підхід</button><div class="m">Вагу можна лишити порожньою (наприклад підтягування).</div>`;
+  html += `${errHtml('err-sets', f.err.sets)}<button class="add" data-act="addset">Додати підхід</button><div class="m">Вагу можна лишити порожньою (наприклад підтягування).</div>`;
   if (f.index != null) html += '<button class="danger" data-act="exdel">Видалити вправу</button>';
   return `${html}${noteHtml()}<div style="height:70px"></div><span class="sr" id="mainhint">${exOk() ? '' : reasonEx()}</span><button class="cta" id="mainbtn"${exOk() ? '' : ' disabled'} aria-describedby="mainhint" data-act="exsave">Зберегти вправу</button>`;
 }

@@ -24,7 +24,7 @@ test('3. Додати силове тренування з вправою', asyn
   await page.locator('#mainbtn').click();
   await expect(page.getByText('Тренування додано')).toBeVisible();
   await page.getByRole('button', { name: 'Перейти до тренування' }).click();
-  await page.getByRole('button', { name: '+ Додати вправу' }).click();
+  await page.getByRole('button', { name: 'Додати вправу' }).click();
   await page.locator('select[data-ef="name"]').selectOption({ index: 1 });
   await page.locator('input[data-k="r"]').first().fill('10');
   await page.locator('input[data-k="w"]').first().fill('20');

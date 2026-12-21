@@ -101,7 +101,7 @@ test('Тренування, вправа, підходи: axe, підписи, �
   await scan(page, 'успіх');
   await page.getByRole('button', { name: 'Перейти до тренування' }).click();
   await scan(page, 'сторінка тренування');
-  await page.getByRole('button', { name: '+ Додати вправу' }).click();
+  await page.getByRole('button', { name: 'Додати вправу' }).click();
   await expect(page.getByLabel('Вправа')).toBeVisible();
   await expect(page.getByLabel('Повтори, підхід 1 (обов\'язково)')).toBeVisible();
   await expect(page.getByLabel('Вага в кілограмах, підхід 1 (необов\'язково)')).toBeVisible();
