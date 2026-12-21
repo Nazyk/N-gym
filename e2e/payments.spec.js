@@ -48,7 +48,12 @@ test('Активовану оплату не можна змінити, окрі
       const m = await import('/lib/data-supabase.js');
       const mine = (await m.getPayments()).find((p) => p.note === note);
       const tryChange = async (patch) => {
-        try { await m.savePayment({ ...mine, ...patch }); return 'ok'; } catch (e) { return 'rejected'; }
+        try {
+          await m.savePayment({ ...mine, ...patch });
+          return 'ok';
+        } catch (e) {
+          return 'rejected';
+        }
       };
       const out = {
         sessions: await tryChange({ sessions_count: 1 }),
@@ -60,14 +65,24 @@ test('Активовану оплату не можна змінити, окрі
         note: await tryChange({ note: note + '!' }),
       };
       const after = (await m.getPayments()).find((p) => p.id === mine.id);
-      out.unchanged = after.sessions_count === mine.sessions_count && after.amount === mine.amount
-        && after.paid_on === mine.paid_on && after.type_id === mine.type_id;
+      out.unchanged =
+        after.sessions_count === mine.sessions_count &&
+        after.amount === mine.amount &&
+        after.paid_on === mine.paid_on &&
+        after.type_id === mine.type_id;
       out.noteSaved = after.note === note + '!';
       return out;
     }, NOTE);
     expect(result).toEqual({
-      sessions: 'rejected', amount: 'rejected', paid_on: 'rejected', type: 'rejected',
-      tooMany: 'rejected', tooExpensive: 'rejected', note: 'ok', unchanged: true, noteSaved: true,
+      sessions: 'rejected',
+      amount: 'rejected',
+      paid_on: 'rejected',
+      type: 'rejected',
+      tooMany: 'rejected',
+      tooExpensive: 'rejected',
+      note: 'ok',
+      unchanged: true,
+      noteSaved: true,
     });
   } finally {
     // Прибираємо за собою: видаляємо тестові оплати за нотаткою

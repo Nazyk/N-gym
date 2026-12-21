@@ -1,0 +1,21 @@
+name: Лінтер
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Лінтер і форматування
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: ESLint (помилки в коді)
+        run: npm run lint
+      - name: Prettier (єдине форматування)
+        run: npm run format:check

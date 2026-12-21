@@ -19,7 +19,11 @@ export async function buildSeed() {
     readJson('cardio_kinds.json'),
   ]);
 
-  const values = (rows) => rows.map((r) => `  (${r}),`).join('\n').replace(/,$/, '');
+  const values = (rows) =>
+    rows
+      .map((r) => `  (${r}),`)
+      .join('\n')
+      .replace(/,$/, '');
 
   return `-- Стартові довідники N-gym. Файл згенеровано командою \`npm run build:seed\` з data/catalog/*.json.
 -- Не редагуй вручну: зміни вносяться в JSON і файл збирається заново.

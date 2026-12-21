@@ -9,7 +9,10 @@ const TODAY = '2026-12-19';
 const ID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const strength = () => ({
-  id: ID(1), user_id: 'nazar', date: '2026-12-18', type_id: 'full_body_chest',
+  id: ID(1),
+  user_id: 'nazar',
+  date: '2026-12-18',
+  type_id: 'full_body_chest',
   exercises: [{ exercise_id: 'barbell_bench_press', sets: [{ reps: 8, weight: 100 }] }],
 });
 const check = (a) => validateActivities([a], catalog, profiles, TODAY);
@@ -37,7 +40,14 @@ test('невідомий тип і невідома вправа', () => {
 });
 
 test('повтори й вага: тільки цілі числа в межах', () => {
-  for (const bad of [{ reps: 0 }, { reps: 8.5 }, { reps: 201 }, { reps: 8, weight: 0 }, { reps: 8, weight: 22.5 }, { reps: 8, weight: 501 }]) {
+  for (const bad of [
+    { reps: 0 },
+    { reps: 8.5 },
+    { reps: 201 },
+    { reps: 8, weight: 0 },
+    { reps: 8, weight: 22.5 },
+    { reps: 8, weight: 501 },
+  ]) {
     const a = strength();
     a.exercises[0].sets = [bad];
     assert.equal(check(a).length, 1, JSON.stringify(bad));

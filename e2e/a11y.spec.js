@@ -16,9 +16,11 @@ async function scan(page, name) {
 async function start(page) {
   await page.goto('/');
   await page.locator('#em, .tabs').first().waitFor();
-  if (await page.locator('#em').count()) { await login(page); await page.locator('.tabs').waitFor(); }
+  if (await page.locator('#em').count()) {
+    await login(page);
+    await page.locator('.tabs').waitFor();
+  }
 }
-const focusedName = (page) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim().slice(0, 40) || document.activeElement?.tagName);
 
 test('Екран входу: axe і підписи полів', async ({ page }) => {
   await page.goto('/');
@@ -109,16 +111,16 @@ test('Тренування, вправа, підходи: axe, підписи, �
   await scan(page, 'сторінка тренування');
   await page.getByRole('button', { name: 'Додати вправу' }).click();
   await expect(page.getByLabel('Вправа')).toBeVisible();
-  await expect(page.getByLabel('Повтори, підхід 1 (обов\'язково)')).toBeVisible();
-  await expect(page.getByLabel('Вага в кілограмах, підхід 1 (необов\'язково)')).toBeVisible();
+  await expect(page.getByLabel("Повтори, підхід 1 (обов'язково)")).toBeVisible();
+  await expect(page.getByLabel("Вага в кілограмах, підхід 1 (необов'язково)")).toBeVisible();
   await page.getByLabel('Вправа').selectOption({ index: 1 });
   await scan(page, 'форма вправи');
   // Без повторів кнопка неактивна, причину читає диктор
   await expect(page.locator('#mainbtn')).toBeDisabled();
   await expect(page.locator('#mainhint')).toContainText('повтори');
-  await page.getByLabel('Повтори, підхід 1 (обов\'язково)').fill('10');
+  await page.getByLabel("Повтори, підхід 1 (обов'язково)").fill('10');
   await page.getByRole('button', { name: 'Додати підхід' }).click();
-  await expect(page.getByLabel('Повтори, підхід 2 (обов\'язково)')).toBeVisible();
+  await expect(page.getByLabel("Повтори, підхід 2 (обов'язково)")).toBeVisible();
   await page.getByLabel('Прибрати підхід 2').click();
   await page.getByRole('button', { name: 'Зберегти вправу' }).click();
   await expect(page.locator('.card')).toHaveCount(1);
@@ -145,30 +147,30 @@ test('Тренування, вправа, підходи: axe, підписи, �
 test('Оплата: форма, успіх, деталі, активація (axe)', async ({ page }) => {
   await start(page);
   try {
-  await openTab(page, 'Оплати');
-  await page.getByRole('button', { name: 'Додати оплату' }).click();
-  await expect(page.getByLabel('Дата оплати')).toBeVisible();
-  await expect(page.getByLabel('Кількість занять')).toHaveAttribute('aria-required', 'true');
-  await page.locator('#pf-type').selectOption({ label: 'Йога' });
-  await page.getByLabel('Кількість занять').fill('1001');
-  await expect(page.getByLabel('Кількість занять')).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.locator('#err-sessions')).toBeVisible();
-  await expect(page.locator('#mainhint')).toContainText('неактивна');
-  await scan(page, 'форма оплати з помилкою');
-  await page.getByLabel('Кількість занять').fill('8');
-  await expect(page.getByLabel('Кількість занять')).not.toHaveAttribute('aria-invalid', 'true');
-  await page.getByLabel('Нотатка').fill('a11y-перевірка');
-  await page.locator('#paybtn').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Оплату додано' })).toBeFocused();
-  await scan(page, 'успіх оплати');
-  await page.getByRole('button', { name: 'Активувати оплату' }).click();
-  await expect(page.getByRole('alertdialog')).toBeVisible();
-  await scan(page, 'підтвердження активації');
-  await page.getByRole('button', { name: 'Так, активувати' }).click();
-  await expect(page.locator('#toast')).toContainText('Оплату активовано');
-  await scan(page, 'деталі оплати');
-  // Старий статус зникає з дерева доступності
-  await expect(page.locator('#toast')).toHaveText('', { timeout: 5000 });
+    await openTab(page, 'Оплати');
+    await page.getByRole('button', { name: 'Додати оплату' }).click();
+    await expect(page.getByLabel('Дата оплати')).toBeVisible();
+    await expect(page.getByLabel('Кількість занять')).toHaveAttribute('aria-required', 'true');
+    await page.locator('#pf-type').selectOption({ label: 'Йога' });
+    await page.getByLabel('Кількість занять').fill('1001');
+    await expect(page.getByLabel('Кількість занять')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#err-sessions')).toBeVisible();
+    await expect(page.locator('#mainhint')).toContainText('неактивна');
+    await scan(page, 'форма оплати з помилкою');
+    await page.getByLabel('Кількість занять').fill('8');
+    await expect(page.getByLabel('Кількість занять')).not.toHaveAttribute('aria-invalid', 'true');
+    await page.getByLabel('Нотатка').fill('a11y-перевірка');
+    await page.locator('#paybtn').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Оплату додано' })).toBeFocused();
+    await scan(page, 'успіх оплати');
+    await page.getByRole('button', { name: 'Активувати оплату' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await scan(page, 'підтвердження активації');
+    await page.getByRole('button', { name: 'Так, активувати' }).click();
+    await expect(page.locator('#toast')).toContainText('Оплату активовано');
+    await scan(page, 'деталі оплати');
+    // Старий статус зникає з дерева доступності
+    await expect(page.locator('#toast')).toHaveText('', { timeout: 5000 });
   } finally {
     // Прибираємо за собою: видаляємо тестові оплати за нотаткою
     await page.evaluate(async (note) => {
