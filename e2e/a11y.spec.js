@@ -36,7 +36,6 @@ test('Головна, історія, оплати: axe і структура', 
   await start(page);
   await expect(page.locator('main#app')).toHaveCount(1);
   await expect(page.locator('nav[aria-label="Розділи"] [aria-current="page"]')).toHaveText('Головна');
-  await expect(page.getByRole('button', { name: 'Меню акаунта' })).toHaveAttribute('aria-expanded', 'false');
   await scan(page, 'головна');
   await page.getByRole('button', { name: 'Місяць', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Місяць', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -46,15 +45,22 @@ test('Головна, історія, оплати: axe і структура', 
   await scan(page, 'оплати');
 });
 
-test('Меню акаунта: стан, Esc повертає фокус', async ({ page }) => {
+test('Екран «Акаунт»: заголовок, видалення з підтвердженням, назад', async ({ page }) => {
   await start(page);
-  const av = page.getByRole('button', { name: 'Меню акаунта' });
+  const av = page.getByRole('button', { name: 'Акаунт' });
   await av.click();
-  await expect(av).toHaveAttribute('aria-expanded', 'true');
-  await scan(page, 'меню акаунта');
+  await expect(page.getByRole('heading', { name: 'Акаунт', level: 1 })).toBeFocused();
+  await scan(page, 'акаунт');
+  const del = page.getByRole('button', { name: 'Видалити акаунт' });
+  await del.click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ні' })).toBeFocused();
+  await scan(page, 'акаунт: підтвердження видалення');
   await page.keyboard.press('Escape');
-  await expect(av).toHaveAttribute('aria-expanded', 'false');
-  await expect(av).toBeFocused();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(del).toBeFocused();
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(page.locator('nav[aria-label="Розділи"] [aria-current="page"]')).toHaveText('Головна');
 });
 
 test('Форма тренування: підписи, помилки, фокус, підтвердження', async ({ page }) => {

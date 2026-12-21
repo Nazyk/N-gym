@@ -7,12 +7,6 @@ button,select,input,textarea{font:inherit;color:inherit}
 .top{display:flex;justify-content:space-between;align-items:center;padding:18px 0 12px;position:relative}
 .top h1{margin:0;font-size:24px}
 .av{width:34px;height:34px;border-radius:50%;background:#2a3036;border:1px solid transparent;display:grid;place-items:center;font-weight:600;cursor:pointer;color:#fff}
-.av.open{border-color:#3d5f67}
-.menu{position:absolute;right:0;top:58px;z-index:5;width:240px;background:#171c20;border:1px solid #2a3036;border-radius:18px;padding:6px 16px}
-.menu .nm{padding:12px 0}.menu .row{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid #20272c;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
-.menu .out{color:#e08a8a}
-.menu{width:280px}.menu .nm .m{margin-top:2px;word-break:break-all}
-.opt3{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #20272c}
 .seg2{display:flex;gap:3px;background:#0e1215;border-radius:12px;padding:3px}
 .seg2 button{min-width:44px;height:34px;padding:0 10px;border:0;border-radius:10px;background:none;color:#8d989f;font-size:13px;font-weight:600;cursor:pointer;display:grid;place-items:center}.seg2 button.on{background:#2a3036;color:#fff}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
@@ -123,3 +117,8 @@ html{scroll-padding-bottom:110px}
 .cal button.sel:focus-visible{outline-color:#8fc1c8}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 .login-btn.alt{margin-top:10px}
+
+.asec{margin:20px 0 8px;color:#8d989f;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.04em}.agrp{background:#171c20;border:1px solid #20272c;border-radius:20px;padding:2px 14px}
+.ar{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid #20272c;font-size:15px;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit}
+button.ar{cursor:pointer}.ar:first-child{border-top:0}.ar .m{font-size:13px;color:#8d989f;word-break:break-all}.ar.dng{color:#e08a8a}
+.acc-out{margin-top:22px;margin-bottom:20px;width:100%;max-width:none;position:static;transform:none}

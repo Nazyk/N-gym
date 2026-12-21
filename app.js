@@ -29,7 +29,7 @@ const errInner = (msg) => (msg ? `${sr('Помилка: ')}${esc(msg)}` : '');
 const errHtml = (id, msg) => (msg ? `<div class="errm" id="${id}">${errInner(msg)}</div>` : '');
 const invAttr = (id, msg) => (msg ? ` aria-invalid="true" aria-describedby="${id}"` : '');
 const fld = (id, label, o = {}) => `<label class="lb" for="${id}"${o.style ? ` style="${o.style}"` : ''}>${label}${o.req ? ` ${REQ}` : ''}${o.hint ? ` <span class="m">${o.hint}</span>` : ''}</label>`;
-const TITLES = { home: 'Головна', history: 'Історія', payments: 'Оплати', addpay: 'Оплата', paydetail: 'Оплата', paysuccess: 'Оплату додано', add: 'Тренування', success: 'Тренування додано', workout: 'Тренування', exform: 'Вправа' };
+const TITLES = { home: 'Головна', history: 'Історія', payments: 'Оплати', addpay: 'Оплата', paydetail: 'Оплата', paysuccess: 'Оплату додано', add: 'Тренування', success: 'Тренування додано', workout: 'Тренування', exform: 'Вправа', account: 'Акаунт' };
 const confirmBox = (msg, noAct, yesAct, yesLabel, busy) => `<div class="confirm" role="alertdialog" aria-label="Підтвердження" aria-describedby="cf-msg" style="margin-top:20px"><div id="cf-msg">${msg}</div><div class="b"><button data-act="${noAct}" data-autofocus${busy ? ' disabled' : ''}>Ні</button><button class="yes" data-act="${yesAct}"${busy ? ' disabled' : ''}>${yesLabel}</button></div></div>`;
 const SAVED = USE_SUPABASE ? 'Збережено' : 'Збережено на цій сторінці';
 
@@ -41,7 +41,7 @@ let types = new Map();
 
 const S = {
   route: { name: 'home' }, back: 'home',
-  period: 'year', group: '', menu: false, weekOff: 0,
+  period: 'year', group: '', accBack: 'home', weekOff: 0,
   hist: { day: '', group: '', y: 0, m: 0 },
   draft: null, exf: null, editCm: false, confirmDel: false, confirmLoss: false,
 };
@@ -69,7 +69,7 @@ function go(name, extra) {
   const prev = S.route.name;
   if (name === 'workout' && (prev === 'home' || prev === 'history')) S.back = prev;
   S.route = { name, ...(extra || {}) };
-  S.menu = false; S.editCm = false; S.confirmDel = false; S.confirmLoss = false; S.payError = null;
+  S.editCm = false; S.confirmDel = false; S.confirmLoss = false; S.payError = null;
   S.focusHead = !S.noHead; S.noHead = false;
   render(); window.scrollTo(0, 0);
 }
@@ -106,13 +106,26 @@ function summary(w) {
 // ---------- екрани ----------
 function header(tab) {
   const tabs = [['home', 'Головна'], ['history', 'Історія'], ['payments', 'Оплати']];
-  return `<div class="top"><h1>N-Gym</h1><button class="av${S.menu ? ' open' : ''}" data-act="menu" aria-label="Меню акаунта" aria-expanded="${S.menu}" aria-controls="acc-menu">${esc((S.profile?.display_name || 'Н').slice(0, 1))}</button>${
-    S.menu ? `<div class="menu" id="acc-menu"><div class="nm"><b>${esc(S.profile?.display_name || '')}</b>${S.email ? `<div class="m">${esc(S.email)}</div>` : ''}</div>
-      <div class="opt3"><span class="m">Мова</span><div class="seg2" role="group" aria-label="Мова"><button class="on" data-act="lang" data-v="uk" aria-label="UK, українська" aria-pressed="true">UK</button><button data-act="lang" data-v="en" aria-label="EN, English" aria-pressed="false">EN</button></div></div>
-      <div class="opt3"><span class="m">Тема</span><div class="seg2" role="group" aria-label="Тема"><button data-act="theme" data-v="light" aria-label="Світла тема" aria-pressed="false">${ICON_SUN}</button><button class="on" data-act="theme" data-v="dark" aria-label="Темна тема" aria-pressed="true">${ICON_MOON}</button></div></div>
-      <button class="row out" data-act="logout">Вийти</button></div>` : ''}</div>
+  return `<div class="top"><h1>N-Gym</h1><button class="av" data-act="account" aria-label="Акаунт">${esc((S.profile?.display_name || 'Н').slice(0, 1))}</button></div>
     <nav class="tabs" aria-label="Розділи">${tabs.map((t) => `<button class="${t[0] === tab ? 'on' : ''}" data-act="tab" data-v="${t[0]}"${t[0] === tab ? ' aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav>
     <h2 class="sr" data-h tabindex="-1">${TITLES[tab]}</h2>`;
+}
+function accRow(label, act, cls) {
+  return `<button class="ar${cls ? ` ${cls}` : ''}" data-act="${act}"><span>${label}</span></button>`;
+}
+function viewAccount() {
+  const name = S.profile?.display_name || '';
+  let html = `<div class="hd"><button data-act="accback" aria-label="Назад">←</button><h1 data-h tabindex="-1">Акаунт</h1><span></span></div>`;
+  html += `<h2 class="asec">Профіль</h2><div class="agrp"><div class="ar"><span>Ім'я</span><span class="m">${esc(name)}</span></div>${S.email ? `<div class="ar"><span>Пошта</span><span class="m">${esc(S.email)}</span></div>` : ''}</div>`;
+  html += `<h2 class="asec">Вигляд</h2><div class="agrp"><div class="ar"><span>Мова</span><div class="seg2" role="group" aria-label="Мова"><button class="on" data-act="lang" data-v="uk" aria-label="UK, українська" aria-pressed="true">UK</button><button data-act="lang" data-v="en" aria-label="EN, English" aria-pressed="false">EN</button></div></div>
+    <div class="ar"><span>Тема</span><div class="seg2" role="group" aria-label="Тема"><button data-act="theme" data-v="light" aria-label="Світла тема" aria-pressed="false">${ICON_SUN}</button><button class="on" data-act="theme" data-v="dark" aria-label="Темна тема" aria-pressed="true">${ICON_MOON}</button></div></div></div>`;
+  html += `<h2 class="asec">Допомога</h2><div class="agrp">${accRow('Повідомити про проблему', 'soon')}</div>`;
+  html += `<h2 class="asec">Правове</h2><div class="agrp">${accRow('Політика конфіденційності', 'soon')}${accRow('Умови користування', 'soon')}</div>`;
+  html += `<h2 class="asec">Небезпечна зона</h2>`;
+  html += S.confirmDel
+    ? confirmBox('Ви впевнені, що хочете видалити акаунт? Усі ваші тренування й оплати буде видалено назавжди. Цю дію не можна скасувати.', 'delno', 'accdelyes', 'Так, видалити')
+    : `<div class="agrp">${accRow('Видалити акаунт', 'accdel', 'dng')}</div>`;
+  return `${html}<button class="cta sec login-btn acc-out" data-act="logout">Вийти</button>`;
 }
 function groupSelect(val, act) {
   return `<select class="sel" data-act="${act}" style="margin-bottom:10px" aria-label="Фільтр за типом тренування"><option value="">Усі типи</option>${
@@ -410,7 +423,7 @@ function focusSel(el) {
 }
 function render() {
   const r = S.route.name;
-  const views = { home: viewHome, history: viewHistory, payments: viewPayments, addpay: viewAddPay, paydetail: viewPayDetail, paysuccess: viewPaySuccess, add: viewAdd, success: viewSuccess, workout: viewWorkout, exform: viewExForm };
+  const views = { home: viewHome, history: viewHistory, payments: viewPayments, addpay: viewAddPay, paydetail: viewPayDetail, paysuccess: viewPaySuccess, add: viewAdd, success: viewSuccess, workout: viewWorkout, exform: viewExForm, account: viewAccount };
   const explicit = S.focusSel; const prevSel = explicit || focusSel(document.activeElement);
   S.focusSel = null;
   app.innerHTML = (views[r] || viewHome)();
@@ -511,11 +524,15 @@ function saveEx() {
 // ---------- події ----------
 app.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-act]');
-  if (!t) { if (S.menu) { S.menu = false; render(); } return; }
+  if (!t) return;
   if (t.tagName === 'SELECT') return;
   const a = t.getAttribute('data-act'); const v = t.getAttribute('data-v'); const id = t.getAttribute('data-id');
   const actions = {
-    menu: () => { S.menu = !S.menu; render(); },
+    account: () => { S.accBack = S.route.name; go('account'); },
+    accback: () => go(S.accBack || 'home'),
+    soon: () => toast(SOON),
+    accdel: () => { S.retSel = focusSel(t); S.confirmDel = true; S.focusAuto = true; render(); },
+    accdelyes: () => { S.confirmDel = false; S.focusSel = S.retSel || null; render(); toast(SOON); },
     tab: () => { S.noHead = true; go(v); },
     home: () => go('home'),
     period: () => { S.period = v; render(); },
@@ -594,7 +611,7 @@ app.addEventListener('click', (ev) => {
     signup: () => toast(SOON),
     lang: () => toast(v === 'en' ? SOON : 'Мова: українська'),
     theme: () => toast(v === 'light' ? SOON : 'Тема: темна'),
-    logout: async () => { S.menu = false; if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; payments = []; showLogin(); },
+    logout: async () => { if (!USE_SUPABASE) { render(); toast('Це демо: вхід не потрібен'); return; } await signOut(); data = []; payments = []; showLogin(); },
   };
   if (actions[a]) actions[a]();
 });
@@ -624,8 +641,7 @@ app.addEventListener('input', (ev) => {
 // Esc закриває меню, підтвердження й редагування коментаря
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  if (S.menu) { S.menu = false; S.focusSel = '[data-act="menu"]'; render(); }
-  else if (S.confirmDel) { S.confirmDel = false; S.focusSel = S.retSel || null; render(); }
+  if (S.confirmDel) { S.confirmDel = false; S.focusSel = S.retSel || null; render(); }
   else if (S.confirmLoss) { S.confirmLoss = false; S.focusSel = '[data-act="save"]'; render(); }
   else if (S.editCm) { S.editCm = false; S.focusSel = '[data-act="cmedit"]'; render(); }
 });
