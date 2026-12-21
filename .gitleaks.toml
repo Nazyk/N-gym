@@ -1,0 +1,10 @@
+# Налаштування пошуку секретів.
+# Publishable-ключ Supabase (sb_publishable_…) публічний за задумом: він лежить у config.js,
+# а дані захищає RLS у базі. Це не секрет, тож його не вважаємо витоком.
+# Секретні ключі (sb_secret_…, service_role) і все інше шукаємо як завжди.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Публічний publishable-ключ Supabase"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
