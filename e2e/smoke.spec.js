@@ -35,7 +35,12 @@ test('3. Додати силове тренування з вправою', asyn
   await page.getByRole('button', { name: 'Назад' }).click();
   await openTab(page, 'Історія');
   // У тестового акаунта накопичуються старі тренування, тому шукаємо рядок саме з вправою (не порожній).
-  await expect(page.locator('.rw', { hasText: 'Full body: груди' }).filter({ hasText: /\d+ вправ/ }).first()).toBeVisible();
+  await expect(
+    page
+      .locator('.rw', { hasText: 'Full body: груди' })
+      .filter({ hasText: /\d+ вправ/ })
+      .first(),
+  ).toBeVisible();
 });
 
 test('4–5. Оплата 8 занять: додати, активувати, лічильник росте', async ({ page }) => {
@@ -78,7 +83,9 @@ test('6. Вихід з акаунта повертає на екран вход�
 
 test('7. Захисні заголовки і CSP не блокують сайт', async ({ page }) => {
   const violations = [];
-  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+  });
   const res = await page.goto('/');
   expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
   expect(res.headers()['x-frame-options']).toBe('DENY');

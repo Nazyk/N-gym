@@ -1,16 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  countersForRange, currentCounters, monthlyHistory, sortNewestFirst,
-  lastResultForExercise, lastResultForCardioKind, lastResultForType, yearsWithData,
+  countersForRange,
+  currentCounters,
+  monthlyHistory,
+  sortNewestFirst,
+  lastResultForExercise,
+  lastResultForCardioKind,
+  lastResultForType,
+  yearsWithData,
 } from '../lib/stats.js';
 import { loadAllFromDisk } from '../lib/load-files.js';
 
 const { catalog } = await loadAllFromDisk();
 
 const act = (id, date, type_id, extra = {}) => ({ id, user_id: 'nazar', date, type_id, ...extra });
-const strengthWith = (id, date, exercise_id, sets) =>
-  act(id, date, 'full_body_chest', { exercises: [{ exercise_id, sets }] });
+const strengthWith = (id, date, exercise_id, sets) => act(id, date, 'full_body_chest', { exercises: [{ exercise_id, sets }] });
 
 test('візит = унікальна дата, навіть якщо активностей кілька', () => {
   const list = [
@@ -77,12 +82,18 @@ test('історія по місяцях повертає 12 місяців', ()
 test('останній результат по вправі: тільки найновіший раз', () => {
   const list = [
     strengthWith('a', '2026-12-10', 'barbell_bench_press', [{ reps: 8, weight: 98 }]),
-    strengthWith('b', '2026-12-17', 'barbell_bench_press', [{ reps: 8, weight: 100 }, { reps: 6, weight: 102 }]),
+    strengthWith('b', '2026-12-17', 'barbell_bench_press', [
+      { reps: 8, weight: 100 },
+      { reps: 6, weight: 102 },
+    ]),
     strengthWith('c', '2026-12-18', 'lat_pulldown', [{ reps: 10, weight: 60 }]),
   ];
   const r = lastResultForExercise(list, 'barbell_bench_press');
   assert.equal(r.date, '2026-12-17');
-  assert.deepEqual(r.sets, [{ reps: 8, weight: 100 }, { reps: 6, weight: 102 }]);
+  assert.deepEqual(r.sets, [
+    { reps: 8, weight: 100 },
+    { reps: 6, weight: 102 },
+  ]);
   assert.equal(lastResultForExercise(list, 'dumbbell_bench_press'), null);
 });
 
@@ -99,6 +110,9 @@ test('останній результат кардіо й плавання', () 
 
 test('сортування від нових до старих і роки з даними', () => {
   const list = [act('1', '2026-01-01', 'sauna'), act('3', '2026-03-01', 'sauna'), act('2', '2025-05-01', 'sauna')];
-  assert.deepEqual(sortNewestFirst(list).map((a) => a.id), ['3', '1', '2']);
+  assert.deepEqual(
+    sortNewestFirst(list).map((a) => a.id),
+    ['3', '1', '2'],
+  );
   assert.deepEqual(yearsWithData(list, '2026-12-19'), [2026, 2025]);
 });

@@ -7,8 +7,13 @@ const { catalog } = await loadAllFromDisk();
 
 test('підставляє українські назви типу, вправи і виду кардіо', () => {
   const list = [
-    { id: '1', user_id: 'nazar', date: '2026-12-18', type_id: 'full_body_back',
-      exercises: [{ exercise_id: 'dumbbell_biceps_curl', sets: [{ reps: 10, weight: 12 }] }] },
+    {
+      id: '1',
+      user_id: 'nazar',
+      date: '2026-12-18',
+      type_id: 'full_body_back',
+      exercises: [{ exercise_id: 'dumbbell_biceps_curl', sets: [{ reps: 10, weight: 12 }] }],
+    },
     { id: '2', user_id: 'nazar', date: '2026-12-19', type_id: 'cardio', cardio_kind_id: 'elliptical', duration_min: 30 },
     { id: '3', user_id: 'nazar', date: '2026-12-19', type_id: 'sauna' },
   ];
