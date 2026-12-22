@@ -939,3 +939,19 @@ button.ar {
   position: static;
   transform: none;
 }
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  color: #8d989f;
+  font-size: 13px;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #3a444a;
+}
