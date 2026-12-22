@@ -1272,7 +1272,7 @@ function showLogin(msg = '') {
     <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button>
     <div class="or" aria-hidden="true"><span>або</span></div>
     <button class="cta sec login-btn" type="button" data-act="google">Увійти через Google</button>
-    <p class="legal">Особистий журнал тренувань: силові, кардіо, плавання, йога й оплати пакетів занять.<br><a href="privacy.html">Політика конфіденційності</a> · <a href="terms.html">Умови</a></p></form>`;
+    <p class="legal">Особистий журнал тренувань.<br><a href="privacy.html">Політика конфіденційності</a> · <a href="terms.html">Умови</a></p></form>`;
 }
 function loginState() {
   const em = document.getElementById('em');
