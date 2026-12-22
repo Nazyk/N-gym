@@ -9,6 +9,7 @@ import {
   getActivities,
   getSession,
   signIn,
+  signInWithGoogle,
   signOut,
   saveActivity,
   deleteActivity,
@@ -1089,7 +1090,13 @@ app.addEventListener('click', (ev) => {
         go('paydetail', { id: rec.id });
       } else go('paysuccess', { id: rec.id });
     },
-    signup: () => toast(SOON),
+    google: async () => {
+      try {
+        await signInWithGoogle();
+      } catch (err) {
+        showLogin(err.message);
+      }
+    },
     lang: () => toast(v === 'en' ? SOON : 'Мова: українська'),
     theme: () => toast(v === 'light' ? SOON : 'Тема: темна'),
     logout: async () => {
@@ -1260,7 +1267,8 @@ function showLogin(msg = '') {
     <div class="pwwrap"><input class="inp${msg ? ' err' : ''}" id="pw" type="password" name="password" autocomplete="current-password" placeholder="••••••••" aria-required="true" aria-describedby="lerr"${msg ? ' aria-invalid="true"' : ''}><button type="button" class="show" id="showpw" aria-controls="pw">Показати</button></div>
     <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `${sr('Помилка: ')}${esc(msg)}` : ''}</div>
     <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button>
-    <button class="cta sec login-btn alt" type="button" data-act="signup">Створити акаунт</button></form>`;
+    <div class="or" aria-hidden="true"><span>або</span></div>
+    <button class="cta sec login-btn" type="button" data-act="google">Увійти через Google</button></form>`;
 }
 function loginState() {
   const em = document.getElementById('em');
@@ -1342,7 +1350,11 @@ async function start() {
   try {
     const sess = await getSession();
     if (!sess) {
-      showLogin();
+      // Якщо Google/Supabase повернув помилку (наприклад, пошти немає серед запрошених), покажемо її.
+      const q = new URLSearchParams(location.hash.slice(1) || location.search);
+      const oauthErr = q.get('error_description');
+      if (oauthErr) history.replaceState(null, '', location.pathname);
+      showLogin(oauthErr ? 'Не вдалося увійти через Google: ця пошта не запрошена або вхід скасовано.' : '');
       return;
     }
     S.email = sess.email || '';

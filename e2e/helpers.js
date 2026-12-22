@@ -8,7 +8,7 @@ export async function login(page, email = EMAIL, password = PASSWORD) {
   await page.goto('/');
   await page.locator('#em').fill(email);
   await page.locator('#pw').fill(password);
-  await page.getByRole('button', { name: 'Увійти' }).click();
+  await page.getByRole('button', { name: 'Увійти', exact: true }).click();
 }
 
 export async function loginOk(page) {
