@@ -1256,19 +1256,10 @@ async function onSaveError(err) {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LOGO =
   '<svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 14v20M33.5 14v20M8 19v10M40 19v10M14.5 24h19"/><path d="M8 24H5M40 24h3"/></svg>';
-// Основний вхід лише через Google. Форма пошти й пароля прихована і потрібна для автотестів: /?login=email
-const EMAIL_LOGIN = new URLSearchParams(location.search).get('login') === 'email';
 function showLogin(msg = '') {
-  const head = `<div class="logo">${LOGO}</div><h1>N-Gym</h1><div class="sub">Журнал тренувань</div>`;
-  const googleBtn = '<button class="cta login-btn" type="button" data-act="google">Увійти через Google</button>';
-  if (!EMAIL_LOGIN) {
-    app.innerHTML = `<div id="login" class="login">${head}
-    <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `${sr('Помилка: ')}${esc(msg)}` : ''}</div>
-    ${googleBtn}</div>`;
-    return;
-  }
   app.innerHTML = `<form id="login" class="login" autocomplete="on" novalidate>
-    ${head}
+    <div class="logo">${LOGO}</div>
+    <h1>N-Gym</h1><div class="sub">Журнал тренувань</div>
     <label class="lb" for="em" style="margin-top:0">Пошта</label>
     <input class="inp" id="em" type="email" name="email" autocomplete="username" inputmode="email" placeholder="name@email.com" aria-required="true" aria-describedby="emerr">
     <div class="errm" id="emerr" aria-live="polite" hidden><span class="sr">Помилка: </span>Невірний формат пошти: потрібна @ і крапка в домені</div>
@@ -1277,7 +1268,7 @@ function showLogin(msg = '') {
     <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `${sr('Помилка: ')}${esc(msg)}` : ''}</div>
     <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button>
     <div class="or" aria-hidden="true"><span>або</span></div>
-    ${googleBtn.replace('cta login-btn', 'cta sec login-btn')}</form>`;
+    <button class="cta sec login-btn" type="button" data-act="google">Увійти через Google</button></form>`;
 }
 function loginState() {
   const em = document.getElementById('em');

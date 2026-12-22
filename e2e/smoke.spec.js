@@ -92,10 +92,3 @@ test('7. Захисні заголовки і CSP не блокують сайт
   await loginOk(page);
   expect(violations).toEqual([]);
 });
-
-test('Екран входу за замовчуванням: лише кнопка Google', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Увійти через Google' })).toBeVisible();
-  await expect(page.locator('#em')).toHaveCount(0);
-  await expect(page.getByText('Створити акаунт')).toHaveCount(0);
-});

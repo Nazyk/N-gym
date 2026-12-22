@@ -14,7 +14,7 @@ async function scan(page, name) {
   expect(bad, `axe: ${name}`).toEqual([]);
 }
 async function start(page) {
-  await page.goto('/?login=email');
+  await page.goto('/');
   await page.locator('#em, .tabs').first().waitFor();
   if (await page.locator('#em').count()) {
     await login(page);
@@ -23,7 +23,7 @@ async function start(page) {
 }
 
 test('Екран входу: axe і підписи полів', async ({ page }) => {
-  await page.goto('/?login=email');
+  await page.goto('/');
   if (!(await page.locator('#em').count())) test.skip(true, 'Демо без входу');
   await expect(page.getByLabel('Пошта')).toBeVisible();
   await expect(page.getByLabel('Пароль')).toBeVisible();
