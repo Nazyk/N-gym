@@ -955,3 +955,14 @@ button.ar {
   height: 1px;
   background: #3a444a;
 }
+
+.legal {
+  margin: 20px 0 0;
+  color: #8d989f;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+.legal a {
+  color: #8fc1c8;
+}
