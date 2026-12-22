@@ -1097,7 +1097,6 @@ app.addEventListener('click', (ev) => {
         showLogin(err.message);
       }
     },
-    signup: () => toast(SOON),
     lang: () => toast(v === 'en' ? SOON : 'Мова: українська'),
     theme: () => toast(v === 'light' ? SOON : 'Тема: темна'),
     logout: async () => {
@@ -1269,8 +1268,7 @@ function showLogin(msg = '') {
     <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `${sr('Помилка: ')}${esc(msg)}` : ''}</div>
     <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button>
     <div class="or" aria-hidden="true"><span>або</span></div>
-    <button class="cta sec login-btn" type="button" data-act="google">Увійти через Google</button>
-    <button class="cta sec login-btn alt" type="button" data-act="signup">Створити акаунт</button></form>`;
+    <button class="cta sec login-btn" type="button" data-act="google">Увійти через Google</button></form>`;
 }
 function loginState() {
   const em = document.getElementById('em');
