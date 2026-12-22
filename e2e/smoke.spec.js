@@ -92,3 +92,15 @@ test('7. Захисні заголовки і CSP не блокують сайт
   await loginOk(page);
   expect(violations).toEqual([]);
 });
+
+test('Політика й умови відкриваються з акаунта, «назад» повертає в застосунок', async ({ page }) => {
+  await loginOk(page);
+  await page.getByRole('button', { name: 'Акаунт' }).click();
+  await page.getByRole('link', { name: 'Політика конфіденційності' }).click();
+  await expect(page.getByRole('heading', { name: 'Політика конфіденційності', level: 1 })).toBeVisible();
+  await page.locator('#back').click();
+  await expect(page.getByRole('button', { name: 'Додати тренування' })).toBeVisible();
+  await page.getByRole('button', { name: 'Акаунт' }).click();
+  await page.getByRole('link', { name: 'Умови користування' }).click();
+  await expect(page.getByRole('heading', { name: 'Умови користування', level: 1 })).toBeVisible();
+});

@@ -1336,10 +1336,16 @@ app.addEventListener('submit', async (ev) => {
 
 // ---------- старт ----------
 async function loadAll() {
-  catalog = await getCatalog();
-  const [profile, activities] = await Promise.all([getProfile(), getActivities(undefined, catalog)]);
+  // Усе, що не залежить одне від одного, вантажимо одночасно: так екран «Завантаження…» триває коротше.
+  const catalogReq = getCatalog();
+  let profile, activities;
+  [catalog, profile, payments, activities] = await Promise.all([
+    catalogReq,
+    getProfile(),
+    getPayments(),
+    catalogReq.then((c) => getActivities(undefined, c)),
+  ]);
   S.profile = profile;
-  payments = await getPayments();
   data = activities.map((a) => ({ ...a, exercises: a.exercises ?? undefined }));
   types = new Map(catalog.activity_types.map((t) => [t.id, t]));
   TODAY = todayInTz(profile.timezone);
