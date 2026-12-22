@@ -224,6 +224,9 @@ function header(tab) {
 function accRow(label, act, cls) {
   return `<button class="ar${cls ? ` ${cls}` : ''}" data-act="${act}"><span>${label}</span></button>`;
 }
+function accLink(label, href) {
+  return `<a class="ar" href="${href}"><span>${label}</span></a>`;
+}
 function viewAccount() {
   const name = S.profile?.display_name || '';
   let html = `<div class="hd"><button data-act="accback" aria-label="Назад">←</button><h1 data-h tabindex="-1">Акаунт</h1><span></span></div>`;
@@ -231,7 +234,7 @@ function viewAccount() {
   html += `<h2 class="asec">Вигляд</h2><div class="agrp"><div class="ar"><span>Мова</span><div class="seg2" role="group" aria-label="Мова"><button class="on" data-act="lang" data-v="uk" aria-label="UK, українська" aria-pressed="true">UK</button><button data-act="lang" data-v="en" aria-label="EN, English" aria-pressed="false">EN</button></div></div>
     <div class="ar"><span>Тема</span><div class="seg2" role="group" aria-label="Тема"><button data-act="theme" data-v="light" aria-label="Світла тема" aria-pressed="false">${ICON_SUN}</button><button class="on" data-act="theme" data-v="dark" aria-label="Темна тема" aria-pressed="true">${ICON_MOON}</button></div></div></div>`;
   html += `<h2 class="asec">Допомога</h2><div class="agrp">${accRow('Повідомити про проблему', 'soon')}</div>`;
-  html += `<h2 class="asec">Правове</h2><div class="agrp">${accRow('Політика конфіденційності', 'soon')}${accRow('Умови користування', 'soon')}</div>`;
+  html += `<h2 class="asec">Правове</h2><div class="agrp">${accLink('Політика конфіденційності', 'privacy.html')}${accLink('Умови користування', 'terms.html')}</div>`;
   html += `<h2 class="asec">Небезпечна зона</h2>`;
   html += S.confirmDel
     ? confirmBox(
@@ -1269,7 +1272,7 @@ function showLogin(msg = '') {
     <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button>
     <div class="or" aria-hidden="true"><span>або</span></div>
     <button class="cta sec login-btn" type="button" data-act="google">Увійти через Google</button>
-    <p class="legal">Особистий журнал тренувань: силові, кардіо, плавання, йога й оплати пакетів занять.<br><a href="privacy.html">Політика конфіденційності</a> · <a href="terms.html">Умови</a></p></form>`;
+    <p class="legal">Особистий журнал тренувань<br><a href="privacy.html">Політика конфіденційності</a> · <a href="terms.html">Умови</a></p></form>`;
 }
 function loginState() {
   const em = document.getElementById('em');

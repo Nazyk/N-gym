@@ -966,3 +966,8 @@ button.ar {
 .legal a {
   color: #8fc1c8;
 }
+
+a.ar {
+  color: inherit;
+  text-decoration: none;
+}
