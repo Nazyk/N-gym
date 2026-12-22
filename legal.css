@@ -38,3 +38,8 @@ a {
 nav {
   margin-bottom: 12px;
 }
+hr {
+  border: 0;
+  border-top: 1px solid #3a444a;
+  margin: 36px 0 8px;
+}
