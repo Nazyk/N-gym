@@ -14,24 +14,16 @@ async function scan(page, name) {
   expect(bad, `axe: ${name}`).toEqual([]);
 }
 async function start(page) {
-  await page.goto('/');
-  await page.locator('#em, .tabs').first().waitFor();
-  if (await page.locator('#em').count()) {
-    await login(page);
-    await page.locator('.tabs').waitFor();
-  }
+  await login(page);
+  await page.locator('.tabs').waitFor();
 }
 
-test('Екран входу: axe і підписи полів', async ({ page }) => {
+test('Лендинг: axe, заголовок, кнопка Google', async ({ page }) => {
   await page.goto('/');
-  if (!(await page.locator('#em').count())) test.skip(true, 'Демо без входу');
-  await expect(page.getByLabel('Пошта')).toBeVisible();
-  await expect(page.getByLabel('Пароль')).toBeVisible();
-  await scan(page, 'вхід');
-  await page.getByLabel('Пошта').fill('abc');
-  await expect(page.getByLabel('Пошта')).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.locator('#emerr')).toBeVisible();
-  await scan(page, 'вхід з помилкою');
+  if (!(await page.locator('#login').count())) test.skip(true, 'Демо без входу');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' }).first()).toBeVisible();
+  await scan(page, 'лендинг');
 });
 
 test('Головна, історія, оплати: axe і структура', async ({ page }) => {
