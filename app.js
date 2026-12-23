@@ -8,7 +8,6 @@ import {
   getProfile,
   getActivities,
   getSession,
-  signIn,
   signInWithGoogle,
   signOut,
   saveActivity,
@@ -1255,84 +1254,43 @@ async function onSaveError(err) {
   }
 }
 
-// ---------- вхід ----------
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const LOGO =
-  '<svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 14v20M33.5 14v20M8 19v10M40 19v10M14.5 24h19"/><path d="M8 24H5M40 24h3"/></svg>';
+// ---------- вхід (лендинг, англійською; вхід лише через Google) ----------
+const LOGO_SM =
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8fc1c8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg>';
+const GOOGLE_ICON =
+  '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+const gBtn = (id) =>
+  `<button class="gbtn" type="button" data-act="google"${id ? ` id="${id}"` : ''}>${GOOGLE_ICON}Continue with Google</button>`;
 function showLogin(msg = '') {
-  app.innerHTML = `<form id="login" class="login" autocomplete="on" novalidate>
-    <div class="logo">${LOGO}</div>
-    <h1>N-Gym</h1><div class="sub">Журнал тренувань</div>
-    <label class="lb" for="em" style="margin-top:0">Пошта</label>
-    <input class="inp" id="em" type="email" name="email" autocomplete="username" inputmode="email" placeholder="name@email.com" aria-required="true" aria-describedby="emerr">
-    <div class="errm" id="emerr" aria-live="polite" hidden><span class="sr">Помилка: </span>Невірний формат пошти: потрібна @ і крапка в домені</div>
-    <label class="lb" for="pw">Пароль</label>
-    <div class="pwwrap"><input class="inp${msg ? ' err' : ''}" id="pw" type="password" name="password" autocomplete="current-password" placeholder="••••••••" aria-required="true" aria-describedby="lerr"${msg ? ' aria-invalid="true"' : ''}><button type="button" class="show" id="showpw" aria-controls="pw">Показати</button></div>
-    <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? `${sr('Помилка: ')}${esc(msg)}` : ''}</div>
-    <button class="cta login-btn" type="submit" id="lbtn" disabled>Увійти</button>
-    <div class="or" aria-hidden="true"><span>або</span></div>
-    <button class="cta sec login-btn" type="button" data-act="google">Увійти через Google</button>
-    <p class="legal">Особистий журнал тренувань<br><a href="privacy.html">Політика конфіденційності</a> · <a href="terms.html">Умови</a></p></form>`;
+  document.body.classList.add('landing');
+  document.title = 'N-Gym: a free workout log';
+  const dots = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0].map((d) => `<i${d ? ' class="on"' : ''}></i>`).join('');
+  app.innerHTML = `<div class="lp" id="login" lang="en">
+    <div class="lp-nav"><div class="lp-brand"><span class="lp-logo">${LOGO_SM}</span>N-Gym</div></div>
+    <header class="lp-hero"><div>
+      <h1 data-h tabindex="-1">Your workouts,<br><span>simply logged.</span></h1>
+      <p class="lp-lead">N-Gym is a free workout journal. Log any kind of training in seconds, and it counts your workouts for you, so you always know how many you have done this week, month and year.</p>
+      <div class="errbox" id="lerr" role="alert" ${msg ? '' : 'hidden'}>${msg ? esc(msg) : ''}</div>
+      ${gBtn('gmain')}
+      <p class="lp-note">Free forever. No password, no card, no ads.</p>
+    </div>
+    <div class="lp-phone" role="img" aria-label="Preview of the N-Gym dashboard">
+      <div class="lp-t"><span>This year</span><span>All types</span></div>
+      <div class="lp-tiles"><div><b>180</b><small>workouts</small></div><div><b>4</b><small>this week</small></div></div>
+      <div class="lp-dots">${dots}</div>
+      <div class="lp-row">Chest day<span>Mon · 7 exercises</span></div>
+      <div class="lp-row">Swimming<span>Wed · 45 min</span></div>
+      <div class="lp-row">Yoga<span>Fri · 60 min</span></div>
+    </div></header>
+    <section class="lp-feat" aria-label="Features">
+      <div class="lp-card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><h2>Log in seconds</h2><p>Pick a type, add exercises and sets. Built for your phone, right between sets.</p></div>
+      <div class="lp-card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></div><h2>Count every workout</h2><p>See how many workouts you have done by week, month and year, with a calendar and a filter for each activity type.</p></div>
+      <div class="lp-card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div><h2>Private by default</h2><p>Only you see your data. Sign in with Google, and delete your account any time.</p></div>
+    </section>
+    <section class="lp-cta"><h2>Start your journal today</h2>${gBtn('')}</section>
+    <footer class="lp-foot"><span>© N-Gym</span><span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms</a></span></footer>
+  </div>`;
 }
-function loginState() {
-  const em = document.getElementById('em');
-  const pw = document.getElementById('pw');
-  if (!em || !pw) return;
-  const v = em.value.trim();
-  const bad = v !== '' && !EMAIL_RE.test(v);
-  em.classList.toggle('err', bad);
-  if (bad) em.setAttribute('aria-invalid', 'true');
-  else em.removeAttribute('aria-invalid');
-  document.getElementById('emerr').hidden = !bad;
-  document.getElementById('lbtn').disabled = !(v && !bad && pw.value);
-}
-app.addEventListener('input', (ev) => {
-  if (ev.target.id === 'em' || ev.target.id === 'pw') {
-    const e = document.getElementById('lerr');
-    if (e) {
-      e.hidden = true;
-      e.textContent = '';
-    }
-    document.getElementById('pw').classList.remove('err');
-    document.getElementById('pw').removeAttribute('aria-invalid');
-    loginState();
-  }
-});
-app.addEventListener('click', (ev) => {
-  if (ev.target.id !== 'showpw') return;
-  const pw = document.getElementById('pw');
-  const show = pw.type === 'password';
-  pw.type = show ? 'text' : 'password';
-  ev.target.textContent = show ? 'Сховати' : 'Показати';
-  ev.target.setAttribute('aria-pressed', String(show));
-});
-app.addEventListener('submit', async (ev) => {
-  if (ev.target.id !== 'login') return;
-  ev.preventDefault();
-  const email = document.getElementById('em').value.trim();
-  if (!EMAIL_RE.test(email)) {
-    loginState();
-    return;
-  }
-  const btn = document.getElementById('lbtn');
-  btn.disabled = true;
-  btn.textContent = 'Входжу…';
-  try {
-    const user = await signIn(email, document.getElementById('pw').value);
-    S.email = user?.email || '';
-    app.innerHTML = '<p role="status" style="padding:24px;color:#8d989f">Завантаження…</p>';
-    await loadAll();
-  } catch (err) {
-    const pwVal = document.getElementById('pw').value;
-    showLogin(/invalid|credentials|password|Невірна/i.test(err.message) ? 'Невірна пошта або пароль. Спробуй ще раз.' : err.message);
-    document.getElementById('pw').classList.add('err');
-    document.getElementById('pw').setAttribute('aria-invalid', 'true');
-    document.getElementById('em').value = email;
-    document.getElementById('pw').value = pwVal;
-    loginState();
-    document.getElementById('pw').focus();
-  }
-});
 
 // ---------- старт ----------
 async function loadAll() {
@@ -1352,6 +1310,7 @@ async function loadAll() {
   const t = parse(TODAY);
   S.hist.y = t.getFullYear();
   S.hist.m = t.getMonth();
+  document.body.classList.remove('landing');
   S.route = { name: 'home' };
   sortData();
   render();
@@ -1360,11 +1319,11 @@ async function start() {
   try {
     const sess = await getSession();
     if (!sess) {
-      // Якщо Google/Supabase повернув помилку (наприклад, пошти немає серед запрошених), покажемо її.
+      // Якщо Google/Supabase повернув помилку або вхід скасовано, покажемо це на лендингу.
       const q = new URLSearchParams(location.hash.slice(1) || location.search);
       const oauthErr = q.get('error_description');
       if (oauthErr) history.replaceState(null, '', location.pathname);
-      showLogin(oauthErr ? 'Не вдалося увійти через Google: ця пошта не запрошена або вхід скасовано.' : '');
+      showLogin(oauthErr ? 'Google sign-in did not complete. Please try again.' : '');
       return;
     }
     S.email = sess.email || '';

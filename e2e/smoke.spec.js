@@ -1,19 +1,22 @@
 // Наскрізні сценарії N-gym (телефонний екран, тестовий акаунт).
 import { test, expect } from '@playwright/test';
-import { EMAIL, PASSWORD, login, loginOk, openTab } from './helpers.js';
+import { EMAIL, PASSWORD, loginOk, openTab } from './helpers.js';
 
 test.skip(!EMAIL || !PASSWORD, 'Не задано TEST_EMAIL / TEST_PASSWORD');
 test.describe.configure({ mode: 'serial' });
 
-test('1. Вхід з правильним паролем показує головну', async ({ page }) => {
+test('1. Вхід із сесією показує головну', async ({ page }) => {
   await loginOk(page);
   await expect(page.locator('.tabs .on')).toHaveText('Головна');
 });
 
-test('2. Неправильний пароль показує помилку', async ({ page }) => {
-  await login(page, EMAIL, PASSWORD + '-wrong');
-  await expect(page.locator('#lerr')).toBeVisible();
-  await expect(page.locator('#lerr')).toContainText('Невірна пошта або пароль');
+test('2. Без входу показано лендинг із кнопкою Google і без форми з паролем', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Your workouts');
+  await expect(page.getByRole('button', { name: 'Continue with Google' }).first()).toBeVisible();
+  await expect(page.locator('#pw, #em')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Privacy policy' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Terms' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Додати тренування' })).toHaveCount(0);
 });
 
@@ -74,7 +77,7 @@ test('4–5. Оплата 8 занять: додати, активувати, л
   await expect(counter).toContainText(`${before + 1} з 8`);
 });
 
-test('6. Вихід з акаунта повертає на екран входу', async ({ page }) => {
+test('6. Вихід з акаунта повертає на лендинг', async ({ page }) => {
   await loginOk(page);
   await page.getByRole('button', { name: 'Акаунт' }).click();
   await page.getByRole('button', { name: 'Вийти' }).click();
